@@ -147,7 +147,6 @@
   <div class="modal-box submit-box">
     <button class="modal-close" data-close="submitModal">✕</button>
     <h2>提交提示词</h2>
-    <p class="submit-note">静态站点:提交内容先保存在当前浏览器,可导出 JSON 交给站长收录。提示词结构随板块自动切换生图/生视频字段;填写后「提示词正文」自动汇总,负面词支持点选标签、自动预选与自定义排除。</p>
     <form id="submitForm">
       <div class="s-pane" id="sPaneFull">
         <div class="upload-block">
@@ -175,12 +174,18 @@
         <div class="struct-block" id="sPaneStruct">
           <h4 class="struct-block-title">提示词结构</h4>
 
+          <!-- AI 两段式解析 -->
+          <div class="parse-zone">
+            <h5 class="parse-title">AI 智能解析<small>两段式:① 生成提取指令并复制 → 贴给 ChatGPT / 即梦等大模型 → ② 把返回的 JSON 粘回,一键回填下方字段(随板块切换生图/生视频)</small></h5>
+            <label>待解析提示词<textarea id="rawPrompt" rows="3" placeholder="粘贴一段现成的生图/生视频提示词"></textarea></label>
+            <button type="button" class="btn btn-line" id="genExtractBtn">① 生成提取指令并复制</button>
+            <label>提取指令(已自动复制,可预览)<textarea id="extractOut" rows="4" readonly placeholder="点击上方按钮后生成"></textarea></label>
+            <label>AI 返回的 JSON<textarea id="parseJson" rows="4" placeholder='例:{"画面风格":"写实棚拍","主体与细节":"手持产品","负面提示词":["多指","手瓶融合"]}'></textarea></label>
+            <button type="button" class="btn btn-gold" id="fillParseBtn">② 解析回填下方字段</button>
+          </div>
+
           <!-- 一、生图提示词 -->
           <div class="st-set" id="stImg">
-            <label class="raw-label">提示词<small>输入一段提示词,点「解析填入」自动识别并填入下方字段与负面标签</small>
-              <textarea id="rawPrompt" rows="2" placeholder="例:真实商业摄影,明亮药店,手持产品,近景,标签清晰,masterpiece,模糊,水印"></textarea>
-            </label>
-            <button type="button" class="btn btn-line" id="parseBtn">⇊ 解析填入下方字段</button>
             <div class="f-row">
               <label>画幅与比例 *<select id="imgRatio"><option>9:16</option><option>1:1</option><option>3:4</option><option>4:3</option><option>16:9</option></select></label>
               <label>宽×高(选填)<input id="imgPx" placeholder="例:790×790 px" /></label>
@@ -188,11 +193,6 @@
             <label>画面风格<input id="imgStyle" placeholder="例:真实商业摄影、写实棚拍、扁平插画" /></label>
             <label>场景与背景<input id="imgScene" placeholder="例:明亮药店、白色货架与相关道具" /></label>
             <label>主体与细节<textarea id="imgSubject" rows="2" placeholder="人物或产品的数量、外观、姿态、摆放和材质"></textarea></label>
-            <div class="dyn">
-              <span class="dyn-title">参考图要求(可选)</span>
-              <div id="refRows"></div>
-              <button type="button" class="btn btn-line dyn-add" id="addRefBtn">＋ 添加参考图用途</button>
-            </div>
             <label>构图与机位<input id="imgCompose" placeholder="例:主体居中偏下,近景,略斜侧拍" /></label>
             <label>光线与配色<input id="imgLight" placeholder="例:顶部柔光,暖白调,#F5F5F7" /></label>
             <div class="f-row">

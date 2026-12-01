@@ -241,7 +241,6 @@
   function collectFields() {
     if (activeSet() === "graphic") {
       const ratio = [v("imgRatio"), v("imgPx")].filter(Boolean).join(" ");
-      const refs = [...document.querySelectorAll("#refRows input")].map((i) => i.value.trim()).filter(Boolean);
       const textMode = v("imgTextMode");
       const text = textMode === "添加指定文案" ? textMode + ":" + v("imgTextCopy") : textMode;
       return [
@@ -249,7 +248,6 @@
         ["画面风格", v("imgStyle")],
         ["场景与背景", v("imgScene")],
         ["主体与细节", v("imgSubject")],
-        ["参考图要求", refs.map((r, i) => `图${i + 1}${/^[图文]\d/.test(r) ? "" : ":" + r}`).join(";") || (refs.length ? refs.join(";") : "")],
         ["构图与机位", v("imgCompose")],
         ["光线与配色", v("imgLight")],
         ["文字与留白", text],
@@ -333,14 +331,7 @@
     assemble();
   }
 
-  /* ---------- 动态行:参考图 / 分段动作 / 多镜头 ---------- */
-  function addRefRow(val = "") {
-    const n = document.querySelectorAll("#refRows input").length + 1;
-    const div = document.createElement("div");
-    div.className = "dyn-row";
-    div.innerHTML = `<span class="dyn-no">图${n}</span><input placeholder="例:参考场景 / 参考产品包装(需准确保留瓶型、标签、Logo 和比例)" value="${val}" /><button type="button" class="var-del" title="删除">✕</button>`;
-    $("#refRows").appendChild(div);
-  }
+  /* ---------- 动态行:分段动作 / 多镜头 ---------- */
   function addSegRow() {
     const div = document.createElement("div");
     div.className = "dyn-row seg-row";
@@ -372,50 +363,113 @@
     });
   }
 
-  /* ---------- 解析填入(离线词典 → 生图新字段) ---------- */
-  const NEG_WORDS = [
-    "模糊", "低质量", "低清", "噪点", "水印", "文字错误", "变形", "畸形", "崩坏",
-    "多指", "缺指", "断指", "多余手指", "过曝", "死黑", "拉伸", "劣质", "重影", "鬼影",
-    "lowres", "low quality", "worst quality", "bad anatomy", "bad hands",
-    "missing fingers", "extra fingers", "jpeg artifacts", "watermark", "blurry", "deformed",
-  ];
-  const POS_DICT = {
-    画面风格: ["商业摄影", "棚拍", "插画", "写实", "油画", "水彩", "扁平", "国潮", "水墨", "极简", "复古", "未来主义", "赛博朋克", "日系", "胶片", "二次元", "动漫", "卡通", "皮克斯", "美漫", "高级感", "氛围感", "电影感", "masterpiece", "best quality", "8k", "4k", "超高清", "高清", "专业", "获奖"],
-    场景与背景: ["药店", "街道", "都市", "城市", "雨夜", "夜晚", "黄昏", "日出", "森林", "海边", "山谷", "公路", "演播室", "办公室", "厨房", "咖啡厅", "商场", "舞台", "古镇", "庭院", "货架", "背景"],
-    构图与机位: ["仰拍", "俯拍", "特写", "近景", "中景", "远景", "全景", "对称", "留白", "竖版", "横版", "网格", "居中", "三分法", "机位", "镜头", "景深", "视角", "微距", "环绕", "鸟瞰", "侧拍"],
-    光线与配色: ["逆光", "轮廓光", "柔光", "硬光", "侧光", "顶光", "霓虹", "光斑", "高光", "剪影", "色温", "暖光", "冷光", "丁达尔", "自然光", "烛光", "眩光", "光晕", "配色", "色调"],
-    主体与细节: ["少女", "人物", "模特", "产品", "瓶", "杯", "手表", "香水", "机器人", "猫", "狗", "建筑", "花", "食物", "咖啡", "手持", "拿", "站", "坐", "姿态", "材质", "纹理", "细节"],
-  };
-  const NEG_TAG_ALL = [...Object.values(NEG_GROUPS_IMG).flat(), ...Object.values(NEG_GROUPS_VID).flat()];
+  /* ---------- AI 两段式解析(生成提取指令 → 回填) ---------- */
+  function schemaFor() {
+    if (activeSet() === "graphic") {
+      return {
+        name: "生图",
+        keys: ["画幅与尺寸", "画面风格", "场景与背景", "主体与细节", "构图与机位", "光线与配色", "文字与留白", "留白"],
+        extra: "",
+        neg: Object.values(NEG_GROUPS_IMG).flat(),
+      };
+    }
+    return {
+      name: "生视频",
+      keys: ["时长与画幅", "首帧参考", "尾帧参考", "需沿用内容", "场景与主体", "运镜与收尾", "连贯性要求", "旁白", "环境声", "字幕"],
+      extra: '"分段动作":[{"起":0,"止":1,"动作":"保持首帧"}] 数组,按时间顺序',
+      neg: Object.values(NEG_GROUPS_VID).flat(),
+    };
+  }
 
-  function parseRaw() {
+  function genExtract() {
     const raw = v("rawPrompt");
-    if (!raw) return toast("请先在「提示词」框输入内容");
-    const tokens = raw.split(/[,，、;；\n]+/).map((s) => s.trim()).filter(Boolean);
-    const buckets = {};
-    let negCount = 0;
-    tokens.forEach((t) => {
-      const l = t.toLowerCase();
-      const bad = NEG_WORDS.find((w) => l.includes(w.toLowerCase()));
-      if (bad) {
-        const tag = NEG_TAG_ALL.find((tg) => t.includes(tg) || bad.includes(tg));
-        if (tag) state.negSel.add(tag);
-        else $("#negCustom").value = [v("negCustom"), t].filter(Boolean).join("、");
-        negCount++;
-        return;
-      }
-      for (const [field, kws] of Object.entries(POS_DICT)) {
-        if (kws.some((w) => l.includes(w.toLowerCase()))) {
-          buckets[field] = buckets[field] ? buckets[field] + "," + t : t;
-          return;
+    if (!raw) return toast("请先粘贴待解析提示词");
+    const s = schemaFor();
+    const instr =
+      "你是提示词结构化引擎。请把下面这段" + s.name + "提示词拆解为 JSON,只输出 JSON,不要任何解释或代码块外的文字:\n" +
+      "{\n" +
+      s.keys.map((k) => '  "' + k + '": "字符串,原文无此信息则为空字符串"').join(",\n") +
+      (s.extra ? ',\n  ' + s.extra : "") +
+      ',\n  "负面提示词": ["数组,优先从这些标签中选:' + s.neg.join("/") + ';原文有额外问题则直接写该问题字符串"]\n' +
+      "}\n拆解要求:1) 原文信息不得丢失,按语义归入最贴合的字段;2) 比例、秒数、HEX 色值、尺寸原样保留;3) 文字与留白只能是「全画面无字」「保留包装原字」「添加指定文案:文案内容」三者之一;4) 负面词只提取原文实际存在的问题,不得臆造。\n原文:\n" + raw;
+    $("#extractOut").value = instr;
+    copyText(instr, "提取指令已生成并复制,去贴给大模型吧");
+  }
+
+  function fillParse() {
+    const txt = v("parseJson");
+    if (!txt) return toast("请先粘贴大模型返回的 JSON");
+    let data = null;
+    try {
+      const m = txt.match(/\{[\s\S]*\}/);
+      data = JSON.parse(m ? m[0] : txt);
+    } catch (e) {
+      return toast("JSON 解析失败,请检查格式");
+    }
+    let n = 0;
+    const set = (id, val) => { const el = $("#" + id); if (el && val) { el.value = String(val).trim(); n++; } };
+    if (activeSet() === "graphic") {
+      const ratio = String(data["画幅与尺寸"] || "");
+      if (ratio) {
+        const rm = ratio.match(/\d+\s*[:：x×]\s*\d+/);
+        if (rm) {
+          const norm = rm[0].replace(/\s/g, "").replace(/[x×：]/g, ":");
+          const opt = [...$("#imgRatio").options].find((o) => o.text === norm);
+          if (opt) { $("#imgRatio").value = opt.value; n++; }
         }
+        const px = ratio.match(/\d+\s*[×x]\s*\d+/i);
+        if (px) set("imgPx", px[0] + " px");
       }
-      buckets["主体与细节"] = buckets["主体与细节"] ? buckets["主体与细节"] + "," + t : t;
-    });
-    const map = { 画面风格: "imgStyle", 场景与背景: "imgScene", 主体与细节: "imgSubject", 构图与机位: "imgCompose", 光线与配色: "imgLight" };
-    Object.entries(map).forEach(([k, id]) => { if (buckets[k]) $("#" + id).value = buckets[k]; });
+      set("imgStyle", data["画面风格"]);
+      set("imgScene", data["场景与背景"]);
+      set("imgSubject", data["主体与细节"]);
+      set("imgCompose", data["构图与机位"]);
+      set("imgLight", data["光线与配色"]);
+      set("imgMargin", data["留白"]);
+      const tv = String(data["文字与留白"] || "");
+      if (tv) {
+        const opt = [...$("#imgTextMode").options].find((o) => tv.startsWith(o.text));
+        if (opt) $("#imgTextMode").value = opt.value;
+        else { $("#imgTextMode").value = "添加指定文案"; $("#imgTextCopy").value = tv.replace(/^添加指定文案[:：]?/, ""); }
+        $("#imgTextCopyWrap").hidden = $("#imgTextMode").value !== "添加指定文案";
+        n++;
+      }
+    } else {
+      set("vidDur", data["时长与画幅"]);
+      set("vidFirst", data["首帧参考"]);
+      set("vidLast", data["尾帧参考"]);
+      set("vidKeep", data["需沿用内容"]);
+      set("vidScene", data["场景与主体"]);
+      set("vidCam", data["运镜与收尾"]);
+      set("vidConsist", data["连贯性要求"]);
+      set("vidVo", data["旁白"]);
+      set("vidAmb", data["环境声"]);
+      set("vidSub", data["字幕"]);
+      if (Array.isArray(data["分段动作"])) {
+        $("#segRows").innerHTML = "";
+        data["分段动作"].forEach((sg) => {
+          addSegRow();
+          const row = $("#segRows").lastElementChild;
+          row.querySelector(".seg-a").value = sg.起 ?? sg.start ?? "";
+          row.querySelector(".seg-b").value = sg.止 ?? sg.end ?? "";
+          row.querySelector(".seg-c").value = sg.动作 ?? sg.action ?? "";
+          n++;
+        });
+      }
+    }
+    if (Array.isArray(data["负面提示词"])) {
+      const tags = Object.values(activeSet() === "graphic" ? NEG_GROUPS_IMG : NEG_GROUPS_VID).flat();
+      const custom = [];
+      data["负面提示词"].forEach((t) => {
+        const s = String(t).trim();
+        if (!s) return;
+        tags.includes(s) ? state.negSel.add(s) : custom.push(s);
+      });
+      if (custom.length) $("#negCustom").value = [v("negCustom"), ...custom].filter(Boolean).join("、");
+      n += data["负面提示词"].filter(Boolean).length;
+    }
     refreshStructure();
-    toast("已解析 " + tokens.length + " 个词语(含 " + negCount + " 个负面词)");
+    toast(n ? "已回填 " + n + " 项内容" : "未识别到可回填字段");
   }
 
   /* ---------- 下拉选项 ---------- */
@@ -486,8 +540,9 @@
     state.mine.unshift(item);
     localStorage.setItem(LS_MINE, JSON.stringify(state.mine));
     e.target.reset();
-    $("#refRows").innerHTML = ""; $("#segRows").innerHTML = ""; $("#shotRows").innerHTML = "";
-    $("#negCustom").value = ""; $("#rawPrompt").value = "";
+    $("#segRows").innerHTML = ""; $("#shotRows").innerHTML = "";
+    $("#negCustom").value = "";
+    $("#rawPrompt").value = ""; $("#extractOut").value = ""; $("#parseJson").value = "";
     state.negSel = new Set();
     resetUp();
     fillSelects();
@@ -637,17 +692,13 @@
     renderNegChips();
     assemble();
   });
-  $("#addRefBtn").addEventListener("click", () => { addRefRow(); assemble(); });
   $("#addSegBtn").addEventListener("click", () => { addSegRow(); assemble(); });
   $("#addShotBtn").addEventListener("click", () => addShotRow());
   $("#shotLimit").addEventListener("change", updateShotCounts);
-  $("#refRows, #segRows, #shotRows").addEventListener("click", (e) => {
+  $("#segRows, #shotRows").addEventListener("click", (e) => {
     const del = e.target.closest(".var-del");
     if (!del) return;
     del.closest(".dyn-row").remove();
-    if (e.target.closest("#refRows")) {
-      [...document.querySelectorAll("#refRows .dyn-no")].forEach((s, i) => (s.textContent = "图" + (i + 1)));
-    }
     assemble();
   });
   $("#shotRows").addEventListener("click", (e) => {
@@ -661,7 +712,8 @@
 
   $("#submitOpenBtn").addEventListener("click", () => { fillSelects(); resetUp(); refreshStructure(); show("submitModal"); });
   $("#submitForm").addEventListener("submit", onSubmit);
-  $("#parseBtn").addEventListener("click", parseRaw);
+  $("#genExtractBtn").addEventListener("click", genExtract);
+  $("#fillParseBtn").addEventListener("click", fillParse);
   $("#exportBtn").addEventListener("click", exportMine);
   $("#toolSelect").addEventListener("change", () => toggleCustom($("#toolSelect"), $("#toolCustom")));
   $("#modelSelect").addEventListener("change", () => toggleCustom($("#modelSelect"), $("#modelCustom")));
