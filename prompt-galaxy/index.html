@@ -107,7 +107,7 @@
   <div class="modal-box detail-box">
     <button class="modal-close" data-close="detailModal">✕<span>ESC 关闭</span></button>
     <div class="detail-left">
-      <img id="dCover" alt="提示词效果预览" />
+      <img id="dCover" alt="提示词效果预览" onerror="PG_coverFallback(this)" />
       <div class="detail-chips">
         <span class="chip" id="dTool"></span>
         <span class="chip" id="dRatio"></span>
@@ -150,6 +150,15 @@
     <p class="submit-note">静态站点:提交内容先保存在当前浏览器,可导出 JSON 交给站长收录进正式库。在「提示词结构」的「提示词」框输入一段文字可一键解析填入正/反面字段;填写结构后,「提示词正文」自动汇总,也可手动编辑。</p>
     <form id="submitForm">
       <div class="s-pane" id="sPaneFull">
+        <div class="upload-block">
+          <label class="up-label">封面图上传<small>上传图将作为该提示词的卡片封面,压缩后保存在本浏览器;不上传则按提示词正文自动生成</small></label>
+          <div class="up-drop" id="upDrop">
+            <input type="file" id="upFile" accept="image/*" hidden />
+            <img id="upPreview" hidden alt="封面预览" />
+            <div class="up-hint" id="upHint">＋ 点击选择图片</div>
+            <button type="button" class="btn up-clear" id="upClearBtn" hidden>✕ 移除</button>
+          </div>
+        </div>
         <div class="f-row">
           <label>标题 *<input name="title" required maxlength="40" placeholder="例:国潮节气海报|水墨与烫金碰撞" /></label>
           <label>板块 *<select name="board"><option value="graphic">平面设计</option><option value="video">视频创作</option></select></label>
@@ -200,22 +209,21 @@
   <div class="modal-box submit-box">
     <button class="modal-close" data-close="reverseModal">✕</button>
     <h2>反推提示词</h2>
-    <p class="submit-note">填写画面已知信息,生成一段「让 AI 反推完整提示词」的元提示词;「控制变量」可自由增删,自动保存在本浏览器。</p>
+    <p class="submit-note">填写「提示词」或上传参考图,生成一段「让 AI 反推完整提示词」的元提示词;「控制变量」可自由增删,自动保存在本浏览器。</p>
     <form id="reverseForm" onsubmit="return false">
       <div class="f-row">
         <label>反推对象<select name="target"><option>图片</option><option>视频画面</option><option>设计稿</option><option>参考作品</option></select></label>
         <label>输出语言<select name="lang"><option>中文</option><option>英文</option><option>中英双语</option></select></label>
       </div>
-      <label>画面主体<input name="subject" placeholder="例:撑伞少女站在天桥上,赛博都市雨夜" /></label>
-      <div class="f-row">
-        <label>风格与媒介<input name="style" placeholder="例:日系插画,胶片颗粒质感" /></label>
-        <label>构图与视角<input name="composition" placeholder="例:竖版 3:4,低机位仰拍" /></label>
+      <label>提示词<textarea name="hint" id="rvHint" rows="3" placeholder="粘贴或输入目标画面的提示词/描述,例:撑伞少女站在天桥上,赛博都市雨夜"></textarea></label>
+      <div class="rv-img-zone">
+        <div class="up-drop" id="rvDrop">
+          <input type="file" id="rvFile" accept="image/*" hidden />
+          <img id="rvPreview" hidden alt="反推参考图" />
+          <div class="up-hint">＋ 点击上传参考图</div>
+        </div>
+        <button type="button" class="btn btn-line" id="rvGenImgBtn">▣ 按提示词生成示意图</button>
       </div>
-      <div class="f-row">
-        <label>光影与色彩<input name="lighting" placeholder="例:品红霓虹轮廓光,暗部压暗" /></label>
-        <label>细节与质感<input name="texture" placeholder="例:雨滴光斑,发丝细节" /></label>
-      </div>
-      <label>输出要求<input name="output" placeholder="例:含正向提示词、反向提示词与参数建议" /></label>
       <div class="struct-block var-block">
         <h4 class="struct-block-title">◈ 控制变量<small>反推与后续改写时必须遵守的约束,由你新增</small></h4>
         <div id="varRows"></div>

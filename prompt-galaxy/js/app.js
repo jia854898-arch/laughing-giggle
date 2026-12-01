@@ -12,6 +12,7 @@
     favs: new Set(JSON.parse(localStorage.getItem(LS_FAV) || "[]")),
     mine: JSON.parse(localStorage.getItem(LS_MINE) || "[]"),
     vars: JSON.parse(localStorage.getItem(LS_VARS) || "[]"),
+    upData: null,
     current: null,
   };
 
@@ -19,6 +20,32 @@
   const byBoard = () => all().filter((p) => p.board === state.board);
   const countBy = (key) =>
     all().reduce((m, p) => ((m[p[key]] = (m[p[key]] || 0) + 1), m), {});
+
+  /* ---------- 封面空白兑底:按该卡片自己的提示词重新生成 ---------- */
+  window.PG_coverFallback = function (el) {
+    if (el.dataset.fbDone) return;
+    el.dataset.fbDone = "1";
+    const p = decodeURIComponent(el.dataset.fb || "");
+    if (p) el.src = img(p.slice(0, 200), "portrait_4_3");
+  };
+
+  /* ---------- 图片上传压缩(存 localStorage,限浏览器本地) ---------- */
+  function compressImage(file, cb) {
+    const url = URL.createObjectURL(file);
+    const im = new Image();
+    im.onload = () => {
+      const max = 640;
+      const sc = Math.min(1, max / Math.max(im.width, im.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(im.width * sc);
+      c.height = Math.round(im.height * sc);
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      cb(c.toDataURL("image/jpeg", 0.82));
+      URL.revokeObjectURL(url);
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); toast("图片读取失败"); };
+    im.src = url;
+  }
 
   /* ---------- 渲染:统计 / 精选 / 工具 / 模型 ---------- */
   function renderMeta() {
@@ -32,7 +59,7 @@
     $("#pickList").innerHTML = picks
       .map(
         (p) => `<button class="pick" data-id="${p.id}">
-          <img src="${p.cover}" alt="${p.title}" loading="lazy" />
+          <img src="${p.cover}" alt="${p.title}" loading="lazy" data-fb="${encodeURIComponent(p.prompt)}" onerror="PG_coverFallback(this)" />
           <span class="pick-info"><b>${p.title}</b><span>${p.cat} · ${p.model}</span></span>
         </button>`
       )
@@ -94,7 +121,7 @@
         const fav = state.favs.has(p.id);
         return `<article class="card" style="animation-delay:${Math.min(i, 8) * 55}ms">
           <button class="card-cover" data-id="${p.id}" aria-label="查看 ${p.title}">
-            <img src="${p.cover}" alt="${p.title}" loading="lazy" />
+            <img src="${p.cover}" alt="${p.title}" loading="lazy" data-fb="${encodeURIComponent(p.prompt)}" onerror="PG_coverFallback(this)" />
             <span class="badge-model-top">${p.model}</span>
             ${p.mine ? '<span class="badge-mine">我提交的</span>' : ""}
             <span class="badge-tool">${p.tool}</span>
@@ -120,6 +147,8 @@
     const p = all().find((x) => x.id === id);
     if (!p) return;
     state.current = p;
+    $("#dCover").dataset.fb = encodeURIComponent(p.prompt);
+    delete $("#dCover").dataset.fbDone;
     $("#dCover").src = p.cover;
     $("#dTool").textContent = "工具 " + p.tool;
     $("#dRatio").textContent = "画幅 " + p.ratio;
@@ -291,7 +320,7 @@
       cat: f.get("cat"),
       title: f.get("title").trim(),
       desc: (f.get("desc") || "").trim() || "站长提交的私藏提示词。",
-      cover: img("elegant abstract cover art for ai prompt card, " + f.get("cat") + " theme, black and neon lime luxury aesthetic", "portrait_4_3"),
+      cover: state.upData || img((f.get("prompt") || "").trim().slice(0, 200) || "ai prompt cover art", "portrait_4_3"),
       tool: f.get("tool"),
       model: f.get("model"),
       ratio: f.get("ratio"),
@@ -307,6 +336,7 @@
     localStorage.setItem(LS_MINE, JSON.stringify(state.mine));
     e.target.reset();
     $("#uniPos").value = ""; $("#uniNeg").value = "";
+    resetUp();
     fillSelects();
     $("#autoHint").textContent = "提示:填写上方正/反提示词后,此处自动汇总。";
     hide("submitModal");
@@ -351,24 +381,15 @@
 
   function genReverse() {
     const f = new FormData($("#reverseForm"));
-    const known = [
-      ["画面主体", f.get("subject")],
-      ["风格与媒介", f.get("style")],
-      ["构图与视角", f.get("composition")],
-      ["光影与色彩", f.get("lighting")],
-      ["细节与质感", f.get("texture")],
-    ]
-      .map(([k, v]) => (v && v.trim() ? `${k}:${v.trim()}` : ""))
-      .filter(Boolean);
+    const hint = (f.get("hint") || "").trim();
     const vars = state.vars
       .map((v) => (v.k.trim() || v.v.trim() ? `${v.k.trim()}:${v.v.trim()}` : ""))
       .filter(Boolean);
     const lang = f.get("lang");
-    const out = (f.get("output") || "").trim() || `输出${lang}提示词,含正向提示词与反向提示词`;
     const lines = [];
     lines.push(`你是资深 AI 提示词逆向工程师。请分析我提供的${f.get("target")},反推出可直接复用的完整提示词。`);
-    if (known.length) lines.push("已知信息:" + known.join(";") + "。");
-    lines.push("输出要求:" + out + "。");
+    if (hint) lines.push("参考提示词/画面描述:" + hint + "。");
+    lines.push(`输出要求:输出${lang}提示词,含正向提示词与反向提示词。`);
     if (vars.length) lines.push("控制变量(反推及后续任何改写都必须遵守,不得改动这些维度):" + vars.join(";") + "。");
     lines.push("请按 ①完整正向提示词 ②反向提示词 ③模型与参数建议(画幅/时长) 三段输出。");
     $("#reverseOut").value = lines.join("\n");
@@ -439,11 +460,55 @@
   $("#submitModal").addEventListener("input", (e) => {
     if (e.target.closest("#sPaneStruct")) assemblePrompt();
   });
-  $("#submitOpenBtn").addEventListener("click", () => { fillSelects(); show("submitModal"); });
+  $("#submitOpenBtn").addEventListener("click", () => { fillSelects(); resetUp(); show("submitModal"); });
   $('#submitForm [name="board"]').addEventListener("change", fillSelects);
   $("#submitForm").addEventListener("submit", onSubmit);
   $("#parseBtn").addEventListener("click", parseRaw);
   $("#exportBtn").addEventListener("click", exportMine);
+
+  /* 封面上传(提交弹窗) */
+  function resetUp() {
+    state.upData = null;
+    $("#upFile").value = "";
+    $("#upPreview").hidden = true;
+    $("#upHint").hidden = false;
+    $("#upClearBtn").hidden = true;
+  }
+  $("#upDrop").addEventListener("click", (e) => {
+    if (!e.target.closest("#upClearBtn")) $("#upFile").click();
+  });
+  $("#upFile").addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    compressImage(file, (dataUrl) => {
+      state.upData = dataUrl;
+      $("#upPreview").src = dataUrl;
+      $("#upPreview").hidden = false;
+      $("#upHint").hidden = true;
+      $("#upClearBtn").hidden = false;
+    });
+  });
+  $("#upClearBtn").addEventListener("click", (e) => { e.stopPropagation(); resetUp(); });
+
+  /* 反推图区:上传参考图 / 按提示词生成示意图 */
+  $("#rvDrop").addEventListener("click", () => $("#rvFile").click());
+  $("#rvFile").addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    compressImage(file, (dataUrl) => {
+      $("#rvPreview").src = dataUrl;
+      $("#rvPreview").hidden = false;
+      $("#rvDrop .up-hint").hidden = true;
+    });
+  });
+  $("#rvGenImgBtn").addEventListener("click", () => {
+    const hint = $("#rvHint").value.trim();
+    if (!hint) return toast("请先填写提示词");
+    $("#rvPreview").src = img(hint.slice(0, 200), "portrait_4_3");
+    $("#rvPreview").hidden = false;
+    $("#rvDrop .up-hint").hidden = true;
+    toast("示意图已生成");
+  });
 
   /* 反推提示词 */
   $("#reverseOpenBtn").addEventListener("click", () => { renderVarRows(); show("reverseModal"); });
