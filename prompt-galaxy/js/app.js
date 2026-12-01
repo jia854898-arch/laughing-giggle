@@ -13,6 +13,7 @@
     mine: JSON.parse(localStorage.getItem(LS_MINE) || "[]"),
     vars: JSON.parse(localStorage.getItem(LS_VARS) || "[]"),
     upData: null,
+    negSel: new Set(),
     current: null,
   };
 
@@ -83,14 +84,10 @@
       )
       .join("");
 
-    /* 热门生成工具:固定列表,按库内使用次数排序 */
     const tc = countBy("tool");
     [...TOOLS]
       .sort((a, b) => (tc[b.name] || 0) - (tc[a.name] || 0))
-      .forEach((t, i) => {
-        t._rank = i + 1;
-        t._count = tc[t.name] || 0;
-      });
+      .forEach((t, i) => { t._rank = i + 1; t._count = tc[t.name] || 0; });
     $("#toolList").innerHTML = TOOLS.map(
       (t) => `<li><span class="rank">${t._rank}</span>
         <span class="t-main"><span class="t-name">${t.name}</span><span class="t-type">${t.type}</span>
@@ -98,7 +95,6 @@
         <span class="t-count">${t._count} 条</span></li>`
     ).join("");
 
-    /* 热门生成模型:按库内使用次数排序 */
     const mc = countBy("model");
     $("#modelList").innerHTML = [...MODELS]
       .map((m) => ({ m, c: mc[m] || 0 }))
@@ -208,9 +204,7 @@
   }
 
   /* ---------- 复制 ---------- */
-  async function copyPrompt() {
-    if (!state.current) return;
-    const text = state.current.prompt;
+  async function copyText(text, msg) {
     try {
       await navigator.clipboard.writeText(text);
     } catch {
@@ -221,101 +215,210 @@
       document.execCommand("copy");
       ta.remove();
     }
-    toast("提示词已复制,去生成同款吧");
+    toast(msg || "已复制到剪贴板");
   }
 
-  /* ---------- 提交表单:结构八要素 + 自动汇总 ---------- */
-  function buildStructGrids() {
-    const field = (k, prefix) =>
-      `<label>${k}<input data-${prefix}="${k}" placeholder="${k}…" /></label>`;
-    $("#posGrid").innerHTML = STRUCT_KEYS.map((k) => field(k, "pos")).join("");
-    $("#negGrid").innerHTML = NEG_KEYS.map((k) => field(k, "neg")).join("");
+  /* ============================================================
+   * 提交弹窗 · 提示词结构(生图 / 生视频 双套)
+   * ============================================================ */
+  const NEG_GROUPS_IMG = {
+    "主体失真": ["包装拉伸", "瓶盖错位", "Logo重绘"],
+    "肢体与物体接触错误": ["多指", "手瓶融合"],
+    "构图与画质问题": ["透视错误", "主体遮挡", "过曝", "背景杂乱"],
+    "文字与标识错误": ["标签乱码", "额外文字", "水印"],
+  };
+  const NEG_GROUPS_VID = {
+    "主体连续性错误": ["人物变脸", "包装变形", "道具数量跳变"],
+    "动作与物理错误": ["多指", "手瓶融合", "穿模", "动作跳帧"],
+    "镜头与画面稳定性问题": ["镜头抖动", "突然切镜", "曝光闪烁", "背景漂移"],
+    "文字与声音问题": ["额外字幕", "水印"],
+  };
+
+  const activeSet = () => $('#submitForm [name="board"]').value;
+
+  function v(id) { const el = $("#" + id); return el ? el.value.trim() : ""; }
+
+  function collectFields() {
+    if (activeSet() === "graphic") {
+      const ratio = [v("imgRatio"), v("imgPx")].filter(Boolean).join(" ");
+      const refs = [...document.querySelectorAll("#refRows input")].map((i) => i.value.trim()).filter(Boolean);
+      const textMode = v("imgTextMode");
+      const text = textMode === "添加指定文案" ? textMode + ":" + v("imgTextCopy") : textMode;
+      return [
+        ["画幅与尺寸", ratio],
+        ["画面风格", v("imgStyle")],
+        ["场景与背景", v("imgScene")],
+        ["主体与细节", v("imgSubject")],
+        ["参考图要求", refs.map((r, i) => `图${i + 1}${/^[图文]\d/.test(r) ? "" : ":" + r}`).join(";") || (refs.length ? refs.join(";") : "")],
+        ["构图与机位", v("imgCompose")],
+        ["光线与配色", v("imgLight")],
+        ["文字与留白", text],
+        ["留白", v("imgMargin")],
+      ];
+    }
+    const segs = [...document.querySelectorAll("#segRows .seg-row")].map((row) => {
+      const [a, b, c] = row.querySelectorAll("input");
+      const av = a.value.trim(), bv = b.value.trim(), cv = c.value.trim();
+      if (!cv) return "";
+      return (av || bv ? `${av}-${bv}秒` : "") + (av || bv ? ":" : "") + cv;
+    }).filter(Boolean);
+    const sound = [["旁白", v("vidVo")], ["环境声", v("vidAmb")], ["字幕", v("vidSub")]]
+      .filter((x) => x[1]).map((x) => x.join(":")).join(",");
+    return [
+      ["时长与画幅", v("vidDur")],
+      ["首帧参考", v("vidFirst")],
+      ["尾帧参考", v("vidLast")],
+      ["需沿用内容", v("vidKeep")],
+      ["场景与主体", v("vidScene")],
+      ["分段动作", segs.join(";")],
+      ["运镜与收尾", v("vidCam")],
+      ["连贯性要求", v("vidConsist")],
+      ["声音与字幕", sound],
+    ];
   }
 
-  function readStruct(prefix) {
-    const out = {};
-    document.querySelectorAll(`#submitForm [data-${prefix}]`).forEach((inp) => {
-      const v = inp.value.trim();
-      if (v) out[inp.dataset[prefix]] = v;
-    });
-    return out;
+  function negList() {
+    const groups = activeSet() === "graphic" ? NEG_GROUPS_IMG : NEG_GROUPS_VID;
+    const allTags = Object.values(groups).flat();
+    const custom = v("negCustom").split(/[、,，]/).map((s) => s.trim()).filter(Boolean);
+    const sel = [...state.negSel].filter((t) => allTags.includes(t));
+    return [...sel, ...custom];
   }
 
-  function joinParts(obj) {
-    return Object.entries(obj).map(([k, v]) => `${k}:${v}`).join(",");
+  function suggestNeg(posText) {
+    const groups = activeSet() === "graphic" ? NEG_GROUPS_IMG : NEG_GROUPS_VID;
+    const allTags = Object.values(groups).flat();
+    const add = (...ts) => ts.forEach((t) => { if (allTags.includes(t)) state.negSel.add(t); });
+    if (/手持|拿起|抬手|握|持|拿/.test(posText)) add("多指", "手瓶融合");
+    if (/包装|标签|logo|瓶/i.test(posText)) {
+      if (activeSet() === "graphic") add("标签乱码", "Logo重绘");
+      else add("包装变形");
+    }
+    if (/保留包装原字/.test(posText)) add("额外文字", "标签乱码");
+    if (/悬浮|漂浮/.test(posText)) {
+      [...state.negSel].forEach((t) => { if (/漂浮|悬浮/.test(t)) state.negSel.delete(t); });
+    }
   }
 
-  function assembleSnapshot() {
-    return {
-      uniPos: $("#uniPos").value.trim(),
-      uniNeg: $("#uniNeg").value.trim(),
-      pos: readStruct("pos"),
-      neg: readStruct("neg"),
-    };
+  function renderNegChips() {
+    const groups = activeSet() === "graphic" ? NEG_GROUPS_IMG : NEG_GROUPS_VID;
+    $("#negChips").innerHTML = Object.entries(groups)
+      .map(
+        ([g, tags]) => `<div class="neg-group"><span class="neg-group-title">${g}</span>
+          ${tags.map((t) => `<button type="button" class="chip chip-neg${state.negSel.has(t) ? " on" : ""}" data-neg="${t}">${t}</button>`).join("")}
+        </div>`
+      )
+      .join("");
   }
 
-  /* 正反提示词 → 提示词正文 */
-  function assemblePrompt() {
-    const sd = assembleSnapshot();
-    const posLine = [sd.uniPos, joinParts(sd.pos)].filter(Boolean).join(",");
-    const negLine = [sd.uniNeg, joinParts(sd.neg)].filter(Boolean).join(",");
+  function assemble() {
+    const fields = collectFields().filter(([, val]) => val);
+    const pos = fields.map(([k, val]) => `${k}:${val}`).join(",");
+    const neg = negList();
     const parts = [];
-    if (posLine) parts.push(posLine);
-    if (negLine) parts.push("反面提示词:" + negLine);
-    const ta = $("#autoPrompt");
-    if (posLine || negLine) {
-      ta.value = parts.join("\n");
+    if (pos) parts.push(pos);
+    if (neg.length) parts.push("反面提示词:" + neg.join("、"));
+    if (pos || neg.length) {
+      $("#autoPrompt").value = parts.join("\n");
       $("#autoHint").textContent = "已根据提示词结构自动汇总正文,可继续手动编辑。";
     }
   }
 
-  /* ---------- 提示词解析填入(离线规则词典) ---------- */
+  function refreshStructure() {
+    const isImg = activeSet() === "graphic";
+    $("#stImg").hidden = !isImg;
+    $("#stVid").hidden = isImg;
+    suggestNeg(collectFields().map(([, val]) => val).join(" "));
+    renderNegChips();
+    assemble();
+  }
+
+  /* ---------- 动态行:参考图 / 分段动作 / 多镜头 ---------- */
+  function addRefRow(val = "") {
+    const n = document.querySelectorAll("#refRows input").length + 1;
+    const div = document.createElement("div");
+    div.className = "dyn-row";
+    div.innerHTML = `<span class="dyn-no">图${n}</span><input placeholder="例:参考场景 / 参考产品包装(需准确保留瓶型、标签、Logo 和比例)" value="${val}" /><button type="button" class="var-del" title="删除">✕</button>`;
+    $("#refRows").appendChild(div);
+  }
+  function addSegRow() {
+    const div = document.createElement("div");
+    div.className = "dyn-row seg-row";
+    div.innerHTML = `<input class="seg-a" placeholder="起始秒" /><input class="seg-b" placeholder="结束秒" /><input class="seg-c" placeholder="动作,例:人物抬手拿起产品" /><button type="button" class="var-del" title="删除">✕</button>`;
+    $("#segRows").appendChild(div);
+  }
+  function addShotRow(d = {}) {
+    const n = document.querySelectorAll("#shotRows .shot-row").length + 1;
+    const div = document.createElement("div");
+    div.className = "dyn-row shot-row";
+    div.innerHTML = `<span class="dyn-no">镜头${n}</span>
+      <input class="sh-dur" placeholder="时长" value="${d.dur || ""}" />
+      <input class="sh-img" placeholder="生图提示词" value="${d.img || ""}" />
+      <input class="sh-vid" placeholder="生视频提示词" value="${d.vid || ""}" />
+      <input class="sh-neg" placeholder="负面提示词" value="${d.neg || ""}" />
+      <button type="button" class="btn btn-line sh-copy" title="复制本镜">⧉</button>
+      <button type="button" class="var-del" title="删除">✕</button>`;
+    $("#shotRows").appendChild(div);
+    updateShotCounts();
+  }
+  function updateShotCounts() {
+    const limit = +$("#shotLimit").value || 300;
+    document.querySelectorAll("#shotRows .shot-row").forEach((row) => {
+      row.querySelectorAll("input").forEach((inp) => {
+        const over = inp.value.length > limit;
+        inp.classList.toggle("over", over);
+        inp.title = `${inp.value.length}/${limit} 字`;
+      });
+    });
+  }
+
+  /* ---------- 解析填入(离线词典 → 生图新字段) ---------- */
   const NEG_WORDS = [
     "模糊", "低质量", "低清", "噪点", "水印", "文字错误", "变形", "畸形", "崩坏",
     "多指", "缺指", "断指", "多余手指", "过曝", "死黑", "拉伸", "劣质", "重影", "鬼影",
     "lowres", "low quality", "worst quality", "bad anatomy", "bad hands",
     "missing fingers", "extra fingers", "jpeg artifacts", "watermark", "blurry", "deformed",
   ];
-  const NEG_ANATOMY = /anatomy|hands|fingers|畸形|变形|多指|缺指|断指|崩坏/;
   const POS_DICT = {
-    风格: ["赛博朋克", "国潮", "水墨", "极简", "瑞士", "复古", "未来主义", "蒸汽波", "酸性", "高级感", "氛围感", "日系", "美式", "欧式", "插画", "写实", "油画", "水彩", "版画", "扁平", "皮克斯", "美漫", "胶片", "二次元", "动漫", "卡通", "像素", "涂鸦", "波普", "侘寂", "工业风", "奶油风", "轻奢", "暗黑", "治愈", "电影感", "cyberpunk", "anime", "cartoon", "pixar", "minimalist", "luxury", "vintage"],
-    构图: ["仰拍", "俯拍", "特写", "中景", "远景", "全景", "大远景", "对称", "留白", "竖版", "横版", "方形", "网格", "中心构图", "三分法", "低机位", "高机位", "微距", "环绕", "一镜到底", "运镜", "机位", "镜头", "景深", "前景", "背景虚化", "虚化", "构图", "视角", "第一人称", "过肩", "鸟瞰", "平移", "推拉", "close up", "wide shot", "macro", "dutch angle"],
-    光影: ["逆光", "轮廓光", "柔光", "硬光", "侧光", "顶光", "底光", "霓虹", "光斑", "高光", "反光", "剪影", "色温", "暖光", "冷光", "丁达尔", "体积光", "自然光", "窗光", "烛光", "灯光", "闪光灯", "眩光", "光晕", "散射光", "rim light", "backlight", "soft light", "golden hour", "neon light"],
-    场景: ["雨夜", "夜晚", "白天", "黄昏", "日出", "日落", "街道", "都市", "城市", "乡村", "森林", "海边", "山谷", "公路", "雪山", "沙漠", "草原", "演播室", "办公室", "教室", "厨房", "客厅", "卧室", "咖啡厅", "酒吧", "商场", "展馆", "舞台", "屋檐", "天桥", "阳台", "天台", "公园", "操场", "古镇", "庭院", "night", "city", "street", "studio", "forest", "beach", "mountain"],
-    动作: ["撑伞", "转身", "回眸", "微笑", "大笑", "挥手", "点头", "摇头", "举杯", "阅读", "弹奏", "舞蹈", "旋转", "漂浮", "坠落", "奔跑", "行走", "凝视", "伸手", "拥抱", "跳", "跑", "走", "坐", "躺", "飞", "walk", "run", "jump", "dance", "spin", "float"],
-    细节: ["细节丰富", "毛发", "纹理", "质感", "毛孔", "颗粒", "清晰", "锐利", "精致", "细腻", "材质", "布料", "金属感", "玻璃质感", "水珠", "露珠", "磨损", "做旧", "高清细节", "detailed", "texture", "sharp"],
-    质量词: ["masterpiece", "best quality", "8k", "4k", "uhd", "超高清", "高清", "专业", "获奖", "高赞", "爆款", "顶级", "award", "trending", "professional", "high quality"],
+    画面风格: ["商业摄影", "棚拍", "插画", "写实", "油画", "水彩", "扁平", "国潮", "水墨", "极简", "复古", "未来主义", "赛博朋克", "日系", "胶片", "二次元", "动漫", "卡通", "皮克斯", "美漫", "高级感", "氛围感", "电影感", "masterpiece", "best quality", "8k", "4k", "超高清", "高清", "专业", "获奖"],
+    场景与背景: ["药店", "街道", "都市", "城市", "雨夜", "夜晚", "黄昏", "日出", "森林", "海边", "山谷", "公路", "演播室", "办公室", "厨房", "咖啡厅", "商场", "舞台", "古镇", "庭院", "货架", "背景"],
+    构图与机位: ["仰拍", "俯拍", "特写", "近景", "中景", "远景", "全景", "对称", "留白", "竖版", "横版", "网格", "居中", "三分法", "机位", "镜头", "景深", "视角", "微距", "环绕", "鸟瞰", "侧拍"],
+    光线与配色: ["逆光", "轮廓光", "柔光", "硬光", "侧光", "顶光", "霓虹", "光斑", "高光", "剪影", "色温", "暖光", "冷光", "丁达尔", "自然光", "烛光", "眩光", "光晕", "配色", "色调"],
+    主体与细节: ["少女", "人物", "模特", "产品", "瓶", "杯", "手表", "香水", "机器人", "猫", "狗", "建筑", "花", "食物", "咖啡", "手持", "拿", "站", "坐", "姿态", "材质", "纹理", "细节"],
   };
-  const POS_ORDER = ["风格", "构图", "光影", "场景", "动作", "细节", "质量词"];
+  const NEG_TAG_ALL = [...Object.values(NEG_GROUPS_IMG).flat(), ...Object.values(NEG_GROUPS_VID).flat()];
 
   function parseRaw() {
-    const raw = $("#rawPrompt").value;
-    if (!raw.trim()) return toast("请先在「提示词」框输入内容");
+    const raw = v("rawPrompt");
+    if (!raw) return toast("请先在「提示词」框输入内容");
     const tokens = raw.split(/[,，、;；\n]+/).map((s) => s.trim()).filter(Boolean);
-    const pos = {}, neg = {};
-    const push = (o, k, v) => { o[k] = o[k] ? o[k] + "、" + v : v; };
+    const buckets = {};
+    let negCount = 0;
     tokens.forEach((t) => {
       const l = t.toLowerCase();
       const bad = NEG_WORDS.find((w) => l.includes(w.toLowerCase()));
-      if (bad) { push(neg, NEG_ANATOMY.test(bad) ? "主体" : "质量词", t); return; }
-      for (const part of POS_ORDER) {
-        if (POS_DICT[part].some((w) => l.includes(w.toLowerCase()))) { push(pos, part, t); return; }
+      if (bad) {
+        const tag = NEG_TAG_ALL.find((tg) => t.includes(tg) || bad.includes(tg));
+        if (tag) state.negSel.add(tag);
+        else $("#negCustom").value = [v("negCustom"), t].filter(Boolean).join("、");
+        negCount++;
+        return;
       }
-      push(pos, "主体", t);
+      for (const [field, kws] of Object.entries(POS_DICT)) {
+        if (kws.some((w) => l.includes(w.toLowerCase()))) {
+          buckets[field] = buckets[field] ? buckets[field] + "," + t : t;
+          return;
+        }
+      }
+      buckets["主体与细节"] = buckets["主体与细节"] ? buckets["主体与细节"] + "," + t : t;
     });
-    STRUCT_KEYS.forEach((k) => {
-      const inp = document.querySelector(`#submitForm [data-pos="${k}"]`);
-      if (inp) inp.value = pos[k] || "";
-    });
-    NEG_KEYS.forEach((k) => {
-      const inp = document.querySelector(`#submitForm [data-neg="${k}"]`);
-      if (inp) inp.value = neg[k] || "";
-    });
-    assemblePrompt();
-    toast("已解析 " + tokens.length + " 个词语并填入正/反面提示词");
+    const map = { 画面风格: "imgStyle", 场景与背景: "imgScene", 主体与细节: "imgSubject", 构图与机位: "imgCompose", 光线与配色: "imgLight" };
+    Object.entries(map).forEach(([k, id]) => { if (buckets[k]) $("#" + id).value = buckets[k]; });
+    refreshStructure();
+    toast("已解析 " + tokens.length + " 个词语(含 " + negCount + " 个负面词)");
   }
 
-  /* ---------- 工具/模型下拉:支持自定义输入 ---------- */
+  /* ---------- 下拉选项 ---------- */
   const CUSTOM_OPT = '<option value="__custom__">＋ 自定义…</option>';
   function fillSelects() {
     const board = $('#submitForm [name="board"]').value;
@@ -334,11 +437,12 @@
 
   function resolveCustom(sel, inp, label) {
     if (sel.value !== "__custom__") return sel.value;
-    const v = inp.value.trim();
-    if (!v) { toast("请输入自定义" + label + "名称"); inp.focus(); return null; }
-    return v;
+    const val = inp.value.trim();
+    if (!val) { toast("请输入自定义" + label + "名称"); inp.focus(); return null; }
+    return val;
   }
 
+  /* ---------- 提交 ---------- */
   function onSubmit(e) {
     e.preventDefault();
     const f = new FormData(e.target);
@@ -346,27 +450,35 @@
     if (!tool) return;
     const model = resolveCustom($("#modelSelect"), $("#modelCustom"), "模型");
     if (!model) return;
-    const sd = assembleSnapshot();
-    const structList = [];
-    if (sd.uniPos) structList.push({ part: "统一正面", text: sd.uniPos });
-    Object.entries(sd.pos).forEach(([k, v]) => structList.push({ part: "正面·" + k, text: v }));
-    Object.entries(sd.neg).forEach(([k, v]) => structList.push({ part: "反面·" + k, text: v }));
-    if (sd.uniNeg) structList.push({ part: "统一反面", text: sd.uniNeg });
+    const fields = collectFields();
+    const structList = fields.filter(([, val]) => val).map(([k, val]) => ({ part: k, text: val }));
+    const neg = negList();
+    if (neg.length) structList.push({ part: "负面提示词", text: neg.join("、") });
+    const shots = [...document.querySelectorAll("#shotRows .shot-row")].map((row, i) => ({
+      no: i + 1,
+      dur: row.querySelector(".sh-dur").value.trim(),
+      img: row.querySelector(".sh-img").value.trim(),
+      vid: row.querySelector(".sh-vid").value.trim(),
+      neg: row.querySelector(".sh-neg").value.trim(),
+    })).filter((s) => s.dur || s.img || s.vid || s.neg);
+    const ratioField = activeSet() === "graphic"
+      ? [v("imgRatio"), v("imgPx")].filter(Boolean).join(" ")
+      : v("vidDur");
     const item = {
       id: "u" + Date.now(),
       mine: true,
       board: f.get("board"),
       cat: f.get("cat"),
       title: f.get("title").trim(),
-      desc: (f.get("desc") || "").trim() || "站长提交的私藏提示词。",
+      desc: "站长提交的私藏提示词。",
       cover: state.upData || img((f.get("prompt") || "").trim().slice(0, 200) || "ai prompt cover art", "portrait_4_3"),
       tool,
       model,
-      ratio: f.get("ratio"),
+      ratio: ratioField || "—",
       tags: (f.get("tags") || "").split(/[,，]/).map((s) => s.trim()).filter(Boolean),
       prompt: f.get("prompt").trim(),
       structure: structList.length ? structList : [{ part: "完整提示词", text: "见「完整提示词」页签,可直接复制使用。" }],
-      structData: sd,
+      shots,
       tips: ["由站长提交收录,欢迎反馈出图效果。"],
       featured: false,
       hot: 0,
@@ -374,12 +486,13 @@
     state.mine.unshift(item);
     localStorage.setItem(LS_MINE, JSON.stringify(state.mine));
     e.target.reset();
-    $("#uniPos").value = ""; $("#uniNeg").value = "";
-    $("#toolCustom").value = ""; $("#toolCustom").hidden = true;
-    $("#modelCustom").value = ""; $("#modelCustom").hidden = true;
+    $("#refRows").innerHTML = ""; $("#segRows").innerHTML = ""; $("#shotRows").innerHTML = "";
+    $("#negCustom").value = ""; $("#rawPrompt").value = "";
+    state.negSel = new Set();
     resetUp();
     fillSelects();
-    $("#autoHint").textContent = "提示:填写上方正/反提示词后,此处自动汇总。";
+    refreshStructure();
+    $("#autoHint").textContent = "提示:填写上方结构字段后,此处自动汇总。";
     hide("submitModal");
     state.board = item.board;
     syncBoardTabs();
@@ -411,9 +524,9 @@
     }
     box.innerHTML = state.vars
       .map(
-        (v, i) => `<div class="var-row">
-          <input data-vi="${i}" data-vk="k" value="${esc(v.k)}" placeholder="变量名,如:模型" />
-          <input data-vi="${i}" data-vk="v" value="${esc(v.v)}" placeholder="取值/约束,如:固定 Seedream 5.0 不变" />
+        (x, i) => `<div class="var-row">
+          <input data-vi="${i}" data-vk="k" value="${esc(x.k)}" placeholder="变量名,如:模型" />
+          <input data-vi="${i}" data-vk="v" value="${esc(x.v)}" placeholder="取值/约束,如:固定 Seedream 5.0 不变" />
           <button type="button" class="var-del" data-vdel="${i}" title="删除">✕</button>
         </div>`
       )
@@ -424,7 +537,7 @@
     const f = new FormData($("#reverseForm"));
     const hint = (f.get("hint") || "").trim();
     const vars = state.vars
-      .map((v) => (v.k.trim() || v.v.trim() ? `${v.k.trim()}:${v.v.trim()}` : ""))
+      .map((x) => (x.k.trim() || x.v.trim() ? `${x.k.trim()}:${x.v.trim()}` : ""))
       .filter(Boolean);
     const lang = f.get("lang");
     const lines = [];
@@ -494,22 +607,66 @@
     w.classList.toggle("collapsed");
     $("#expandBtn").textContent = w.classList.contains("collapsed") ? "展开全部 ⌄" : "收起 ⌃";
   });
-  $("#copyBtn").addEventListener("click", copyPrompt);
+  $("#copyBtn").addEventListener("click", () => state.current && copyText(state.current.prompt, "提示词已复制,去生成同款吧"));
   $("#dFavBtn").addEventListener("click", () => state.current && toggleFav(state.current.id));
 
-  /* 提交弹窗:结构板块位于完整提示词内部,输入即汇总 */
+  /* 提交弹窗 · 结构区 */
   $("#submitModal").addEventListener("input", (e) => {
-    if (e.target.closest("#sPaneStruct")) assemblePrompt();
+    if (e.target.closest("#sPaneStruct")) {
+      suggestNeg(collectFields().map(([, val]) => val).join(" "));
+      assemble();
+      if (e.target.closest(".shot-row")) updateShotCounts();
+    }
   });
-  $("#submitOpenBtn").addEventListener("click", () => { fillSelects(); resetUp(); show("submitModal"); });
-  $('#submitForm [name="board"]').addEventListener("change", fillSelects);
-  $("#toolSelect").addEventListener("change", () => toggleCustom($("#toolSelect"), $("#toolCustom")));
-  $("#modelSelect").addEventListener("change", () => toggleCustom($("#modelSelect"), $("#modelCustom")));
+  $("#submitModal").addEventListener("change", (e) => {
+    if (e.target.closest("#sPaneStruct")) {
+      suggestNeg(collectFields().map(([, val]) => val).join(" "));
+      renderNegChips();
+      assemble();
+    }
+  });
+  $('#submitForm [name="board"]').addEventListener("change", () => { fillSelects(); state.negSel = new Set(); refreshStructure(); });
+  $("#imgTextMode").addEventListener("change", () => {
+    $("#imgTextCopyWrap").hidden = $("#imgTextMode").value !== "添加指定文案";
+  });
+  $("#negChips").addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-neg]");
+    if (!chip) return;
+    const t = chip.dataset.neg;
+    state.negSel.has(t) ? state.negSel.delete(t) : state.negSel.add(t);
+    renderNegChips();
+    assemble();
+  });
+  $("#addRefBtn").addEventListener("click", () => { addRefRow(); assemble(); });
+  $("#addSegBtn").addEventListener("click", () => { addSegRow(); assemble(); });
+  $("#addShotBtn").addEventListener("click", () => addShotRow());
+  $("#shotLimit").addEventListener("change", updateShotCounts);
+  $("#refRows, #segRows, #shotRows").addEventListener("click", (e) => {
+    const del = e.target.closest(".var-del");
+    if (!del) return;
+    del.closest(".dyn-row").remove();
+    if (e.target.closest("#refRows")) {
+      [...document.querySelectorAll("#refRows .dyn-no")].forEach((s, i) => (s.textContent = "图" + (i + 1)));
+    }
+    assemble();
+  });
+  $("#shotRows").addEventListener("click", (e) => {
+    const cp = e.target.closest(".sh-copy");
+    if (!cp) return;
+    const row = cp.closest(".shot-row");
+    const no = row.querySelector(".dyn-no").textContent;
+    const [dur, im, vd, ng] = ["sh-dur", "sh-img", "sh-vid", "sh-neg"].map((c) => row.querySelector("." + c).value.trim());
+    copyText(`${no}｜时长:${dur}｜生图:${im}｜生视频:${vd}｜负面:${ng}`, "本镜头内容已复制");
+  });
+
+  $("#submitOpenBtn").addEventListener("click", () => { fillSelects(); resetUp(); refreshStructure(); show("submitModal"); });
   $("#submitForm").addEventListener("submit", onSubmit);
   $("#parseBtn").addEventListener("click", parseRaw);
   $("#exportBtn").addEventListener("click", exportMine);
+  $("#toolSelect").addEventListener("change", () => toggleCustom($("#toolSelect"), $("#toolCustom")));
+  $("#modelSelect").addEventListener("change", () => toggleCustom($("#modelSelect"), $("#modelCustom")));
 
-  /* 封面上传(提交弹窗) */
+  /* 封面上传 */
   function resetUp() {
     state.upData = null;
     $("#upFile").value = "";
@@ -533,7 +690,7 @@
   });
   $("#upClearBtn").addEventListener("click", (e) => { e.stopPropagation(); resetUp(); });
 
-  /* 反推图区:上传参考图 / 按提示词生成示意图 */
+  /* 反推图区 */
   $("#rvDrop").addEventListener("click", () => $("#rvFile").click());
   $("#rvFile").addEventListener("change", (e) => {
     const file = e.target.files[0];
@@ -572,17 +729,10 @@
     saveVars(); renderVarRows();
   });
   $("#genReverseBtn").addEventListener("click", genReverse);
-  $("#copyReverseBtn").addEventListener("click", async () => {
+  $("#copyReverseBtn").addEventListener("click", () => {
     const t = $("#reverseOut").value;
     if (!t) return toast("请先生成反推提示词");
-    try {
-      await navigator.clipboard.writeText(t);
-    } catch {
-      const ta = $("#reverseOut");
-      ta.select();
-      document.execCommand("copy");
-    }
-    toast("反推提示词已复制");
+    copyText(t, "反推提示词已复制");
   });
 
   document.querySelectorAll("[data-close]").forEach((b) =>
@@ -595,6 +745,5 @@
     if (e.key === "Escape") document.querySelectorAll(".modal:not([hidden])").forEach((m) => hide(m.id));
   });
 
-  buildStructGrids();
   renderAll();
 })();

@@ -48,7 +48,7 @@
     <div class="side-card side-cta cta-stack">
       <div class="cta-block">
         <h3>提示词输出</h3>
-        <p>有私藏提示词?提交后收录进对应板块,帮助更多人出好图。支持正反提示词结构,自动汇总完整提示词。</p>
+        <p>有私藏提示词?提交后收录进对应板块,帮助更多人出好图。支持生图/生视频结构化字段,自动汇总完整提示词。</p>
         <button class="btn btn-gold wide" id="submitOpenBtn">＋ 提交提示词</button>
       </div>
       <div class="cta-block">
@@ -142,12 +142,12 @@
   </div>
 </div>
 
-<!-- 提交弹窗:提示词结构已并入完整提示词板块 -->
+<!-- 提交弹窗:提示词结构按板块切换生图/生视频 -->
 <div class="modal" id="submitModal" hidden>
   <div class="modal-box submit-box">
     <button class="modal-close" data-close="submitModal">✕</button>
     <h2>提交提示词</h2>
-    <p class="submit-note">静态站点:提交内容先保存在当前浏览器,可导出 JSON 交给站长收录进正式库。在「提示词结构」的「提示词」框输入一段文字可一键解析填入正/反面字段;填写结构后,「提示词正文」自动汇总,也可手动编辑。</p>
+    <p class="submit-note">静态站点:提交内容先保存在当前浏览器,可导出 JSON 交给站长收录。提示词结构随板块自动切换生图/生视频字段;填写后「提示词正文」自动汇总,负面词支持点选标签、自动预选与自定义排除。</p>
     <form id="submitForm">
       <div class="s-pane" id="sPaneFull">
         <div class="upload-block">
@@ -169,32 +169,81 @@
         </div>
         <div class="f-row">
           <label>模型 *<select name="model" id="modelSelect"></select><input id="modelCustom" placeholder="输入模型名称,如:Seedream 6.0" hidden /></label>
-          <label>画幅比例<select name="ratio"><option>1:1</option><option>3:4</option><option>4:3</option><option>9:16</option><option>16:9</option></select></label>
-        </div>
-        <div class="f-row">
           <label>标签(逗号分隔)<input name="tags" placeholder="国潮, 水墨, 节气营销" /></label>
-          <label>一句话简介<input name="desc" placeholder="这条提示词适合什么场景?" /></label>
         </div>
-        <!-- 提示词结构(完整提示词板块内部) -->
+
         <div class="struct-block" id="sPaneStruct">
           <h4 class="struct-block-title">提示词结构</h4>
-          <label class="raw-label">提示词<small>输入一段提示词,点「解析填入」自动识别词语并填入下方正/反面提示词字段(不影响统一框)</small>
-            <textarea id="rawPrompt" rows="3" placeholder="例:赛博朋克少女,霓虹逆光,仰拍构图,细节丰富,masterpiece,低质量,模糊,水印"></textarea>
-          </label>
-          <button type="button" class="btn btn-line" id="parseBtn">⇊ 解析填入下方正/反面提示词</button>
-          <label class="uni-label">统一正面提示词<small>所有正面要素的公共前缀</small>
-            <textarea class="uni-box" id="uniPos" rows="2" placeholder="例:masterpiece, best quality, 高清细节"></textarea>
-          </label>
-          <h5 class="struct-h pos">正面提示词</h5>
-          <div class="struct-grid" id="posGrid"></div>
-          <h5 class="struct-h neg">反面提示词</h5>
-          <div class="struct-grid" id="negGrid"></div>
-          <label class="uni-label">统一反面提示词<small>所有反面要素的公共前缀</small>
-            <textarea class="uni-box" id="uniNeg" rows="2" placeholder="例:lowres, bad anatomy, worst quality"></textarea>
-          </label>
+
+          <!-- 一、生图提示词 -->
+          <div class="st-set" id="stImg">
+            <label class="raw-label">提示词<small>输入一段提示词,点「解析填入」自动识别并填入下方字段与负面标签</small>
+              <textarea id="rawPrompt" rows="2" placeholder="例:真实商业摄影,明亮药店,手持产品,近景,标签清晰,masterpiece,模糊,水印"></textarea>
+            </label>
+            <button type="button" class="btn btn-line" id="parseBtn">⇊ 解析填入下方字段</button>
+            <div class="f-row">
+              <label>画幅与比例 *<select id="imgRatio"><option>9:16</option><option>1:1</option><option>3:4</option><option>4:3</option><option>16:9</option></select></label>
+              <label>宽×高(选填)<input id="imgPx" placeholder="例:790×790 px" /></label>
+            </div>
+            <label>画面风格<input id="imgStyle" placeholder="例:真实商业摄影、写实棚拍、扁平插画" /></label>
+            <label>场景与背景<input id="imgScene" placeholder="例:明亮药店、白色货架与相关道具" /></label>
+            <label>主体与细节<textarea id="imgSubject" rows="2" placeholder="人物或产品的数量、外观、姿态、摆放和材质"></textarea></label>
+            <div class="dyn">
+              <span class="dyn-title">参考图要求(可选)</span>
+              <div id="refRows"></div>
+              <button type="button" class="btn btn-line dyn-add" id="addRefBtn">＋ 添加参考图用途</button>
+            </div>
+            <label>构图与机位<input id="imgCompose" placeholder="例:主体居中偏下,近景,略斜侧拍" /></label>
+            <label>光线与配色<input id="imgLight" placeholder="例:顶部柔光,暖白调,#F5F5F7" /></label>
+            <div class="f-row">
+              <label>文字与留白<select id="imgTextMode"><option>全画面无字</option><option>保留包装原字</option><option>添加指定文案</option></select></label>
+              <label id="imgTextCopyWrap" hidden>指定文案<input id="imgTextCopy" placeholder="需要 AI 排入的文案内容" /></label>
+            </div>
+            <label>留白(位置/比例/用途)<input id="imgMargin" placeholder="例:顶部留白 25% 供后期加字" /></label>
+          </div>
+
+          <!-- 二、生视频提示词 -->
+          <div class="st-set" id="stVid" hidden>
+            <label>时长与画幅 *<input id="vidDur" placeholder="例:4秒、9:16竖屏" /></label>
+            <div class="f-row">
+              <label>首帧参考<input id="vidFirst" placeholder="参考图及其用途" /></label>
+              <label>尾帧参考(按需)<input id="vidLast" placeholder="尾帧画面及用途" /></label>
+            </div>
+            <label>需沿用内容<input id="vidKeep" placeholder="需沿用的人物、产品或构图" /></label>
+            <label>场景与主体<textarea id="vidScene" rows="2" placeholder="开场时的人物、产品、背景和初始状态"></textarea></label>
+            <div class="dyn">
+              <span class="dyn-title">分段动作</span>
+              <div id="segRows"></div>
+              <button type="button" class="btn btn-line dyn-add" id="addSegBtn">＋ 添加时间段</button>
+            </div>
+            <label>运镜与收尾<input id="vidCam" placeholder="例:固定机位缓慢推进,最后停在产品近景" /></label>
+            <label>连贯性要求<input id="vidConsist" placeholder="全程一致的人物服装、产品包装、道具数量、背景与光线" /></label>
+            <div class="f-row f-row3">
+              <label>旁白<input id="vidVo" placeholder="无旁白" /></label>
+              <label>环境声<input id="vidAmb" placeholder="环境声描述" /></label>
+              <label>字幕<input id="vidSub" placeholder="无字幕,后期添加" /></label>
+            </div>
+            <div class="dyn shots">
+              <span class="dyn-title">多镜头编辑</span>
+              <div class="shot-head"><span>镜头</span><span>时长</span><span>生图提示词</span><span>生视频提示词</span><span>负面提示词</span><span></span></div>
+              <div id="shotRows"></div>
+              <div class="shot-bar">
+                <button type="button" class="btn btn-line dyn-add" id="addShotBtn">＋ 新增镜头</button>
+                <label class="shot-limit">每镜字数上限<input id="shotLimit" type="number" min="50" step="50" value="300" /></label>
+              </div>
+            </div>
+          </div>
+
+          <!-- 负面提示词 -->
+          <div class="neg-zone">
+            <h5 class="neg-title">负面提示词<small>点选标签加入 / 移除,已按正面内容自动预选</small></h5>
+            <div id="negChips"></div>
+            <label>自定义排除项<input id="negCustom" placeholder="例:产品漂浮、多余人物(用顿号分隔)" /></label>
+          </div>
         </div>
+
         <label>提示词正文 *<textarea name="prompt" id="autoPrompt" required rows="7" placeholder="由上方「提示词结构」自动汇总,也可直接编辑"></textarea></label>
-        <p class="auto-hint" id="autoHint">提示:填写上方正/反提示词后,此处自动汇总。</p>
+        <p class="auto-hint" id="autoHint">提示:填写上方结构字段后,此处自动汇总。</p>
       </div>
       <div class="f-actions">
         <button type="submit" class="btn btn-gold">提交收录</button>
