@@ -147,7 +147,7 @@
   <div class="modal-box submit-box">
     <button class="modal-close" data-close="submitModal">✕</button>
     <h2>提交提示词</h2>
-    <p class="submit-note">静态站点:提交内容先保存在当前浏览器,可导出 JSON 交给站长收录进正式库。填写「提示词结构」后,「提示词正文」将自动汇总,也可手动编辑。</p>
+    <p class="submit-note">静态站点:提交内容先保存在当前浏览器,可导出 JSON 交给站长收录进正式库。在「提示词结构」的「提示词」框输入一段文字可一键解析填入正/反面字段;填写结构后,「提示词正文」自动汇总,也可手动编辑。</p>
     <form id="submitForm">
       <div class="s-pane" id="sPaneFull">
         <div class="f-row">
@@ -169,6 +169,10 @@
         <!-- 提示词结构(完整提示词板块内部) -->
         <div class="struct-block" id="sPaneStruct">
           <h4 class="struct-block-title">◎ 提示词结构</h4>
+          <label class="raw-label">提示词<small>输入一段提示词,点「解析填入」自动识别词语并填入下方正/反面提示词字段(不影响统一框)</small>
+            <textarea id="rawPrompt" rows="3" placeholder="例:赛博朋克少女,霓虹逆光,仰拍构图,细节丰富,masterpiece,低质量,模糊,水印"></textarea>
+          </label>
+          <button type="button" class="btn btn-line" id="parseBtn">⇊ 解析填入下方正/反面提示词</button>
           <label class="uni-label">统一正面提示词<small>所有正面要素的公共前缀</small>
             <textarea class="uni-box" id="uniPos" rows="2" placeholder="例:masterpiece, best quality, 高清细节"></textarea>
           </label>

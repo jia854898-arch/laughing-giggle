@@ -28,7 +28,7 @@
     $("#countVideo").textContent = "(" + all().filter((p) => p.board === "video").length + ")";
     $("#boardDesc").textContent = BOARDS[state.board].desc;
 
-    const picks = all().filter((p) => p.featured).slice(0, 3);
+    const picks = [...all()].sort((a, b) => (b.hot || 0) - (a.hot || 0)).slice(0, 6);
     $("#pickList").innerHTML = picks
       .map(
         (p) => `<button class="pick" data-id="${p.id}">
@@ -181,7 +181,7 @@
     const field = (k, prefix) =>
       `<label>${k}<input data-${prefix}="${k}" placeholder="${k}…" /></label>`;
     $("#posGrid").innerHTML = STRUCT_KEYS.map((k) => field(k, "pos")).join("");
-    $("#negGrid").innerHTML = STRUCT_KEYS.map((k) => field(k, "neg")).join("");
+    $("#negGrid").innerHTML = NEG_KEYS.map((k) => field(k, "neg")).join("");
   }
 
   function readStruct(prefix) {
@@ -219,6 +219,52 @@
       ta.value = parts.join("\n");
       $("#autoHint").textContent = "已根据提示词结构自动汇总正文,可继续手动编辑。";
     }
+  }
+
+  /* ---------- 提示词解析填入(离线规则词典) ---------- */
+  const NEG_WORDS = [
+    "模糊", "低质量", "低清", "噪点", "水印", "文字错误", "变形", "畸形", "崩坏",
+    "多指", "缺指", "断指", "多余手指", "过曝", "死黑", "拉伸", "劣质", "重影", "鬼影",
+    "lowres", "low quality", "worst quality", "bad anatomy", "bad hands",
+    "missing fingers", "extra fingers", "jpeg artifacts", "watermark", "blurry", "deformed",
+  ];
+  const NEG_ANATOMY = /anatomy|hands|fingers|畸形|变形|多指|缺指|断指|崩坏/;
+  const POS_DICT = {
+    风格: ["赛博朋克", "国潮", "水墨", "极简", "瑞士", "复古", "未来主义", "蒸汽波", "酸性", "高级感", "氛围感", "日系", "美式", "欧式", "插画", "写实", "油画", "水彩", "版画", "扁平", "皮克斯", "美漫", "胶片", "二次元", "动漫", "卡通", "像素", "涂鸦", "波普", "侘寂", "工业风", "奶油风", "轻奢", "暗黑", "治愈", "电影感", "cyberpunk", "anime", "cartoon", "pixar", "minimalist", "luxury", "vintage"],
+    构图: ["仰拍", "俯拍", "特写", "中景", "远景", "全景", "大远景", "对称", "留白", "竖版", "横版", "方形", "网格", "中心构图", "三分法", "低机位", "高机位", "微距", "环绕", "一镜到底", "运镜", "机位", "镜头", "景深", "前景", "背景虚化", "虚化", "构图", "视角", "第一人称", "过肩", "鸟瞰", "平移", "推拉", "close up", "wide shot", "macro", "dutch angle"],
+    光影: ["逆光", "轮廓光", "柔光", "硬光", "侧光", "顶光", "底光", "霓虹", "光斑", "高光", "反光", "剪影", "色温", "暖光", "冷光", "丁达尔", "体积光", "自然光", "窗光", "烛光", "灯光", "闪光灯", "眩光", "光晕", "散射光", "rim light", "backlight", "soft light", "golden hour", "neon light"],
+    场景: ["雨夜", "夜晚", "白天", "黄昏", "日出", "日落", "街道", "都市", "城市", "乡村", "森林", "海边", "山谷", "公路", "雪山", "沙漠", "草原", "演播室", "办公室", "教室", "厨房", "客厅", "卧室", "咖啡厅", "酒吧", "商场", "展馆", "舞台", "屋檐", "天桥", "阳台", "天台", "公园", "操场", "古镇", "庭院", "night", "city", "street", "studio", "forest", "beach", "mountain"],
+    动作: ["撑伞", "转身", "回眸", "微笑", "大笑", "挥手", "点头", "摇头", "举杯", "阅读", "弹奏", "舞蹈", "旋转", "漂浮", "坠落", "奔跑", "行走", "凝视", "伸手", "拥抱", "跳", "跑", "走", "坐", "躺", "飞", "walk", "run", "jump", "dance", "spin", "float"],
+    细节: ["细节丰富", "毛发", "纹理", "质感", "毛孔", "颗粒", "清晰", "锐利", "精致", "细腻", "材质", "布料", "金属感", "玻璃质感", "水珠", "露珠", "磨损", "做旧", "高清细节", "detailed", "texture", "sharp"],
+    质量词: ["masterpiece", "best quality", "8k", "4k", "uhd", "超高清", "高清", "专业", "获奖", "高赞", "爆款", "顶级", "award", "trending", "professional", "high quality"],
+  };
+  const POS_ORDER = ["风格", "构图", "光影", "场景", "动作", "细节", "质量词"];
+
+  function parseRaw() {
+    const raw = $("#rawPrompt").value;
+    if (!raw.trim()) return toast("请先在「提示词」框输入内容");
+    const tokens = raw.split(/[,，、;；\n]+/).map((s) => s.trim()).filter(Boolean);
+    const pos = {}, neg = {};
+    const push = (o, k, v) => { o[k] = o[k] ? o[k] + "、" + v : v; };
+    tokens.forEach((t) => {
+      const l = t.toLowerCase();
+      const bad = NEG_WORDS.find((w) => l.includes(w.toLowerCase()));
+      if (bad) { push(neg, NEG_ANATOMY.test(bad) ? "主体" : "质量词", t); return; }
+      for (const part of POS_ORDER) {
+        if (POS_DICT[part].some((w) => l.includes(w.toLowerCase()))) { push(pos, part, t); return; }
+      }
+      push(pos, "主体", t);
+    });
+    STRUCT_KEYS.forEach((k) => {
+      const inp = document.querySelector(`#submitForm [data-pos="${k}"]`);
+      if (inp) inp.value = pos[k] || "";
+    });
+    NEG_KEYS.forEach((k) => {
+      const inp = document.querySelector(`#submitForm [data-neg="${k}"]`);
+      if (inp) inp.value = neg[k] || "";
+    });
+    assemblePrompt();
+    toast("已解析 " + tokens.length + " 个词语并填入正/反面提示词");
   }
 
   function fillSelects() {
@@ -396,6 +442,7 @@
   $("#submitOpenBtn").addEventListener("click", () => { fillSelects(); show("submitModal"); });
   $('#submitForm [name="board"]').addEventListener("change", fillSelects);
   $("#submitForm").addEventListener("submit", onSubmit);
+  $("#parseBtn").addEventListener("click", parseRaw);
   $("#exportBtn").addEventListener("click", exportMine);
 
   /* 反推提示词 */

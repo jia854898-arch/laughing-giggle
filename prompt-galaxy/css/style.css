@@ -403,6 +403,10 @@ textarea { resize: vertical; }
 .struct-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .struct-grid label { font-size: 11px; color: var(--mut-2); }
 /* 控制变量 */
+.raw-label { font-size: 12px; color: var(--mint); letter-spacing: 1px; }
+.raw-label small { display: block; color: var(--mut-2); font-size: 10.5px; letter-spacing: .5px; margin-bottom: 2px; }
+.raw-label textarea { border-color: rgba(86, 232, 193, 0.4); background: rgba(86, 232, 193, 0.05); }
+#parseBtn { align-self: flex-start; font-size: 12px; padding: 7px 14px; }
 .var-block .struct-block-title { display: flex; flex-direction: column; }
 .var-block .struct-block-title small { font-weight: 400; color: var(--mut-2); font-size: 10.5px; letter-spacing: .5px; margin-top: 2px; }
 .var-row { display: grid; grid-template-columns: 1fr 1.6fr 34px; gap: 8px; margin-bottom: 8px; }
