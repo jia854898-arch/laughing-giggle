@@ -183,12 +183,11 @@ textarea { resize: vertical; }
 .side-cta {
   background: linear-gradient(#141414, #0d0d0d) padding-box, var(--grad) border-box;
   border: 1px solid transparent;
-  display: flex; flex-direction: column;
 }
-.side-cta p { font-size: 12px; color: var(--mut); margin-bottom: 14px; flex: 1; }
-.side-cta .btn + .btn { margin-top: 8px; }
-.side-col { display: flex; flex-direction: column; gap: 16px; }
-.export-note { font-size: 12px; color: var(--mut); margin-bottom: 12px; }
+.cta-stack { display: flex; flex-direction: column; }
+.cta-block { display: flex; flex-direction: column; gap: 10px; }
+.cta-block + .cta-block { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line-soft); }
+.cta-block p { font-size: 12px; color: var(--mut); }
 
 /* ---------- 板块切换 ---------- */
 .boards {
