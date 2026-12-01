@@ -116,12 +116,13 @@ textarea { resize: vertical; }
 .hero::after {
   content: "";
   position: absolute; inset: 0;
-  background: linear-gradient(180deg,
-    rgba(0, 0, 0, 0.52) 0%,
-    rgba(0, 0, 0, 0.10) 34%,
-    rgba(0, 0, 0, 0) 55%,
-    rgba(0, 0, 0, 0.82) 86%,
-    #000 100%);
+  background:
+    linear-gradient(90deg, rgba(2, 8, 18, 0.58) 0%, rgba(2, 8, 18, 0.26) 40%, rgba(2, 8, 18, 0) 72%),
+    linear-gradient(180deg,
+      rgba(2, 8, 18, 0.30) 0%,
+      rgba(2, 8, 18, 0) 42%,
+      rgba(0, 0, 0, 0.55) 82%,
+      #000 100%);
 }
 .hero-copy {
   position: relative; z-index: 1;
@@ -129,25 +130,29 @@ textarea { resize: vertical; }
   padding: 64px 28px;
 }
 .hero-copy h1 {
-  font-family: var(--display); font-weight: 400;
-  font-size: clamp(30px, 4.2vw, 52px); letter-spacing: 1px;
-  color: #fff;
-  text-shadow: 0 2px 22px rgba(0, 0, 0, 0.65);
+  font-family: "Microsoft YaHei", "微软雅黑", "PingFang SC", "Noto Sans SC", sans-serif;
+  font-weight: 700;
+  font-size: clamp(34px, 4.6vw, 56px); letter-spacing: 3px;
+  color: #ffffff;
 }
 .pro {
   vertical-align: middle; margin-left: 12px;
-  font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 2px;
+  font-family: "Microsoft YaHei", "微软雅黑", "PingFang SC", "Noto Sans SC", sans-serif;
+  font-size: 12px; font-weight: 700; letter-spacing: 2px;
   color: #000; background: var(--lime); border-radius: 4px;
   padding: 3px 9px;
 }
 .hero-copy p {
-  color: #d6d6d6; margin: 10px 0 22px; letter-spacing: 1px;
-  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.7);
+  color: rgba(255, 255, 255, 0.88); margin: 12px 0 24px; letter-spacing: 1.5px;
+  font-size: 15px; font-weight: 400;
 }
-.hero-stats { display: flex; gap: 36px; list-style: none; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.7); }
-.hero-stats li { display: flex; align-items: center; gap: 8px; color: #cfcfcf; }
+.hero-stats { display: flex; gap: 36px; list-style: none; }
+.hero-stats li { display: flex; align-items: center; gap: 8px; color: rgba(255, 255, 255, 0.72); }
 .hero-stats svg { color: var(--lime); }
-.hero-stats b { font-family: var(--display); font-size: 18px; color: #fff; }
+.hero-stats b {
+  font-family: "Microsoft YaHei", "微软雅黑", "PingFang SC", "Noto Sans SC", sans-serif;
+  font-weight: 700; font-size: 20px; color: #fff;
+}
 .hero-stats span { font-size: 12px; }
 
 /* ---------- 平行栏:左精选 右提交 ---------- */
