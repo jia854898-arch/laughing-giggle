@@ -426,3 +426,8 @@ const SEED_PROMPTS = [
     tips: ["把表演拆成秒级节拍,角色才「会演戏」。", "指示灯颜色变化是低成本的情绪符号。"],
   },
 ];
+
+/* 封面按各卡自身提示词正文生成(截取前 200 字) */
+SEED_PROMPTS.forEach((p) => {
+  p.cover = img((p.prompt || "").slice(0, 200), "portrait_4_3");
+});

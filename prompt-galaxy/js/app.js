@@ -29,6 +29,24 @@
     if (p) el.src = img(p.slice(0, 200), "portrait_4_3");
   };
 
+  /* ---------- 封面自动重试:API 按 prompt 缓存,cache-buster 仅绕过浏览器缓存 ---------- */
+  const MAX_RETRIES = 8;
+  const RETRY_DELAY = 6000;
+  window.PG_imgRetry = function (imgEl) {
+    if (!imgEl.src || !imgEl.src.startsWith(IMG_BASE)) return;
+    clearTimeout(imgEl._retryTimer);
+    const n = +(imgEl.dataset.retries || 0);
+    if (n >= MAX_RETRIES) return;
+    imgEl.dataset.retries = n + 1;
+    imgEl._retryTimer = setTimeout(() => {
+      try {
+        const u = new URL(imgEl.src, location.href);
+        u.searchParams.set("_r", n + 1);
+        imgEl.src = u.toString();
+      } catch (e) { /* ignore */ }
+    }, RETRY_DELAY);
+  };
+
   /* ---------- 图片上传压缩(存 localStorage,限浏览器本地) ---------- */
   function compressImage(file, cb) {
     const url = URL.createObjectURL(file);
@@ -59,7 +77,7 @@
     $("#pickList").innerHTML = picks
       .map(
         (p) => `<button class="pick" data-id="${p.id}">
-          <img src="${p.cover}" alt="${p.title}" loading="lazy" data-fb="${encodeURIComponent(p.prompt)}" onerror="PG_coverFallback(this)" />
+          <img src="${p.cover}" alt="${p.title}" loading="lazy" data-fb="${encodeURIComponent(p.prompt)}" onerror="PG_coverFallback(this)" onload="PG_imgRetry(this)" />
           <span class="pick-info"><b>${p.title}</b><span>${p.cat} · ${p.model}</span></span>
         </button>`
       )
@@ -121,7 +139,7 @@
         const fav = state.favs.has(p.id);
         return `<article class="card" style="animation-delay:${Math.min(i, 8) * 55}ms">
           <button class="card-cover" data-id="${p.id}" aria-label="查看 ${p.title}">
-            <img src="${p.cover}" alt="${p.title}" loading="lazy" data-fb="${encodeURIComponent(p.prompt)}" onerror="PG_coverFallback(this)" />
+            <img src="${p.cover}" alt="${p.title}" loading="lazy" data-fb="${encodeURIComponent(p.prompt)}" onerror="PG_coverFallback(this)" onload="PG_imgRetry(this)" />
             <span class="badge-model-top">${p.model}</span>
             ${p.mine ? '<span class="badge-mine">我提交的</span>' : ""}
             <span class="badge-tool">${p.tool}</span>
@@ -149,6 +167,7 @@
     state.current = p;
     $("#dCover").dataset.fb = encodeURIComponent(p.prompt);
     delete $("#dCover").dataset.fbDone;
+    delete $("#dCover").dataset.retries;
     $("#dCover").src = p.cover;
     $("#dTool").textContent = "工具 " + p.tool;
     $("#dRatio").textContent = "画幅 " + p.ratio;

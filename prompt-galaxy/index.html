@@ -107,7 +107,7 @@
   <div class="modal-box detail-box">
     <button class="modal-close" data-close="detailModal">✕<span>ESC 关闭</span></button>
     <div class="detail-left">
-      <img id="dCover" alt="提示词效果预览" onerror="PG_coverFallback(this)" />
+      <img id="dCover" alt="提示词效果预览" onerror="PG_coverFallback(this)" onload="PG_imgRetry(this)" />
       <div class="detail-chips">
         <span class="chip" id="dTool"></span>
         <span class="chip" id="dRatio"></span>
@@ -219,7 +219,7 @@
       <div class="rv-img-zone">
         <div class="up-drop" id="rvDrop">
           <input type="file" id="rvFile" accept="image/*" hidden />
-          <img id="rvPreview" hidden alt="反推参考图" />
+          <img id="rvPreview" hidden alt="反推参考图" onload="PG_imgRetry(this)" />
           <div class="up-hint">＋ 点击上传参考图</div>
         </div>
         <button type="button" class="btn btn-line" id="rvGenImgBtn">▣ 按提示词生成示意图</button>
