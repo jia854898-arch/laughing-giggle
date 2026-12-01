@@ -39,17 +39,28 @@
     </div>
   </section>
 
-  <!-- 平行栏:左 本周精选 / 右 提交提示词 -->
+  <!-- 平行栏:左 本周精选 / 右 提示词输出·反推提示词·导出 -->
   <section class="hero-row">
     <div class="side-card pick-panel">
       <h2><span class="spark">✦</span> 本周精选提示词</h2>
       <div class="pick-list" id="pickList"></div>
     </div>
-    <div class="side-card side-cta">
-      <h3>提交提示词</h3>
-      <p>有私藏提示词?提交后收录进对应板块,帮助更多人出好图。支持正反提示词结构,自动汇总完整提示词。</p>
-      <button class="btn btn-gold wide" id="submitOpenBtn">＋ 提交提示词</button>
-      <button class="btn btn-line wide" id="exportBtn">导出我提交的 JSON</button>
+    <div class="side-col">
+      <div class="side-card side-cta">
+        <h3>提示词输出</h3>
+        <p>有私藏提示词?提交后收录进对应板块,帮助更多人出好图。支持正反提示词结构,自动汇总完整提示词。</p>
+        <button class="btn btn-gold wide" id="submitOpenBtn">＋ 提交提示词</button>
+      </div>
+      <div class="side-card side-cta">
+        <h3>反推提示词</h3>
+        <p>从一张图或一段画面反推出可复用的完整提示词,支持自定义「控制变量」约束反推与后续改写。</p>
+        <button class="btn btn-gold wide" id="reverseOpenBtn">◎ 生成反推提示词</button>
+      </div>
+      <div class="side-card">
+        <h3>导出我提交的 JSON</h3>
+        <p class="export-note">将你在本浏览器提交的提示词导出为 JSON,交给站长收录进正式库。</p>
+        <button class="btn btn-line wide" id="exportBtn">导出 JSON</button>
+      </div>
     </div>
   </section>
 
@@ -175,6 +186,41 @@
       <div class="f-actions">
         <button type="submit" class="btn btn-gold">提交收录</button>
         <button type="button" class="btn btn-line" data-close="submitModal">取消</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 反推提示词弹窗 -->
+<div class="modal" id="reverseModal" hidden>
+  <div class="modal-box submit-box">
+    <button class="modal-close" data-close="reverseModal">✕</button>
+    <h2>反推提示词</h2>
+    <p class="submit-note">填写画面已知信息,生成一段「让 AI 反推完整提示词」的元提示词;「控制变量」可自由增删,自动保存在本浏览器。</p>
+    <form id="reverseForm" onsubmit="return false">
+      <div class="f-row">
+        <label>反推对象<select name="target"><option>图片</option><option>视频画面</option><option>设计稿</option><option>参考作品</option></select></label>
+        <label>输出语言<select name="lang"><option>中文</option><option>英文</option><option>中英双语</option></select></label>
+      </div>
+      <label>画面主体<input name="subject" placeholder="例:撑伞少女站在天桥上,赛博都市雨夜" /></label>
+      <div class="f-row">
+        <label>风格与媒介<input name="style" placeholder="例:日系插画,胶片颗粒质感" /></label>
+        <label>构图与视角<input name="composition" placeholder="例:竖版 3:4,低机位仰拍" /></label>
+      </div>
+      <div class="f-row">
+        <label>光影与色彩<input name="lighting" placeholder="例:品红霓虹轮廓光,暗部压暗" /></label>
+        <label>细节与质感<input name="texture" placeholder="例:雨滴光斑,发丝细节" /></label>
+      </div>
+      <label>输出要求<input name="output" placeholder="例:含正向提示词、反向提示词与参数建议" /></label>
+      <div class="struct-block var-block">
+        <h4 class="struct-block-title">◈ 控制变量<small>反推与后续改写时必须遵守的约束,由你新增</small></h4>
+        <div id="varRows"></div>
+        <button type="button" class="btn btn-line" id="addVarBtn">＋ 新增变量</button>
+      </div>
+      <label>反推提示词(生成结果)<textarea id="reverseOut" rows="9" placeholder="点击下方「生成反推提示词」自动汇总"></textarea></label>
+      <div class="f-actions">
+        <button type="button" class="btn btn-gold" id="genReverseBtn">生成反推提示词</button>
+        <button type="button" class="btn btn-line" id="copyReverseBtn">⧉ 复制</button>
       </div>
     </form>
   </div>

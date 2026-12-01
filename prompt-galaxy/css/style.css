@@ -187,6 +187,8 @@ textarea { resize: vertical; }
 }
 .side-cta p { font-size: 12px; color: var(--mut); margin-bottom: 14px; flex: 1; }
 .side-cta .btn + .btn { margin-top: 8px; }
+.side-col { display: flex; flex-direction: column; gap: 16px; }
+.export-note { font-size: 12px; color: var(--mut); margin-bottom: 12px; }
 
 /* ---------- 板块切换 ---------- */
 .boards {
@@ -401,6 +403,19 @@ textarea { resize: vertical; }
 .struct-h.neg { color: var(--pink); }
 .struct-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .struct-grid label { font-size: 11px; color: var(--mut-2); }
+/* 控制变量 */
+.var-block .struct-block-title { display: flex; flex-direction: column; }
+.var-block .struct-block-title small { font-weight: 400; color: var(--mut-2); font-size: 10.5px; letter-spacing: .5px; margin-top: 2px; }
+.var-row { display: grid; grid-template-columns: 1fr 1.6fr 34px; gap: 8px; margin-bottom: 8px; }
+.var-row input { font-size: 12px; padding: 7px 10px; }
+.var-del {
+  width: 34px; height: 34px; border-radius: 8px;
+  background: transparent; border: 1px solid var(--line);
+  color: var(--mut); font-size: 13px; transition: all .2s;
+}
+.var-del:hover { color: var(--pink); border-color: var(--pink); }
+.var-empty { font-size: 11px; color: var(--mut-2); margin-bottom: 8px; }
+#reverseOut { background: var(--card); color: #d9d9d9; font-size: 12.5px; line-height: 1.8; }
 .f-actions { display: flex; gap: 10px; margin-top: 6px; }
 .f-actions .btn-gold { flex: 1; }
 

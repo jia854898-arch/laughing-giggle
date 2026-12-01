@@ -3,6 +3,7 @@
   const $ = (s) => document.querySelector(s);
   const LS_FAV = "pg_favs";
   const LS_MINE = "pg_mine";
+  const LS_VARS = "pg_vars";
 
   const state = {
     board: "graphic",
@@ -10,6 +11,7 @@
     q: "",
     favs: new Set(JSON.parse(localStorage.getItem(LS_FAV) || "[]")),
     mine: JSON.parse(localStorage.getItem(LS_MINE) || "[]"),
+    vars: JSON.parse(localStorage.getItem(LS_VARS) || "[]"),
     current: null,
   };
 
@@ -279,6 +281,54 @@
     toast("已导出 JSON,可交给站长收录");
   }
 
+  /* ---------- 反推提示词 ---------- */
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+
+  function saveVars() { localStorage.setItem(LS_VARS, JSON.stringify(state.vars)); }
+
+  function renderVarRows() {
+    const box = $("#varRows");
+    if (!state.vars.length) {
+      box.innerHTML = '<p class="var-empty">暂无控制变量,点击下方「＋ 新增变量」添加,例:模型 = 固定 Seedream 5.0、场景 = 保持不变。</p>';
+      return;
+    }
+    box.innerHTML = state.vars
+      .map(
+        (v, i) => `<div class="var-row">
+          <input data-vi="${i}" data-vk="k" value="${esc(v.k)}" placeholder="变量名,如:模型" />
+          <input data-vi="${i}" data-vk="v" value="${esc(v.v)}" placeholder="取值/约束,如:固定 Seedream 5.0 不变" />
+          <button type="button" class="var-del" data-vdel="${i}" title="删除">✕</button>
+        </div>`
+      )
+      .join("");
+  }
+
+  function genReverse() {
+    const f = new FormData($("#reverseForm"));
+    const known = [
+      ["画面主体", f.get("subject")],
+      ["风格与媒介", f.get("style")],
+      ["构图与视角", f.get("composition")],
+      ["光影与色彩", f.get("lighting")],
+      ["细节与质感", f.get("texture")],
+    ]
+      .map(([k, v]) => (v && v.trim() ? `${k}:${v.trim()}` : ""))
+      .filter(Boolean);
+    const vars = state.vars
+      .map((v) => (v.k.trim() || v.v.trim() ? `${v.k.trim()}:${v.v.trim()}` : ""))
+      .filter(Boolean);
+    const lang = f.get("lang");
+    const out = (f.get("output") || "").trim() || `输出${lang}提示词,含正向提示词与反向提示词`;
+    const lines = [];
+    lines.push(`你是资深 AI 提示词逆向工程师。请分析我提供的${f.get("target")},反推出可直接复用的完整提示词。`);
+    if (known.length) lines.push("已知信息:" + known.join(";") + "。");
+    lines.push("输出要求:" + out + "。");
+    if (vars.length) lines.push("控制变量(反推及后续任何改写都必须遵守,不得改动这些维度):" + vars.join(";") + "。");
+    lines.push("请按 ①完整正向提示词 ②反向提示词 ③模型与参数建议(画幅/时长) 三段输出。");
+    $("#reverseOut").value = lines.join("\n");
+    toast("反推提示词已生成");
+  }
+
   /* ---------- 弹窗 / Toast 工具 ---------- */
   function show(id) { $("#" + id).hidden = false; document.body.style.overflow = "hidden"; }
   function hide(id) { $("#" + id).hidden = true; document.body.style.overflow = ""; }
@@ -347,6 +397,38 @@
   $('#submitForm [name="board"]').addEventListener("change", fillSelects);
   $("#submitForm").addEventListener("submit", onSubmit);
   $("#exportBtn").addEventListener("click", exportMine);
+
+  /* 反推提示词 */
+  $("#reverseOpenBtn").addEventListener("click", () => { renderVarRows(); show("reverseModal"); });
+  $("#addVarBtn").addEventListener("click", () => {
+    state.vars.push({ k: "", v: "" });
+    saveVars(); renderVarRows();
+  });
+  $("#varRows").addEventListener("input", (e) => {
+    const inp = e.target.closest("input[data-vi]");
+    if (!inp) return;
+    state.vars[+inp.dataset.vi][inp.dataset.vk] = inp.value;
+    saveVars();
+  });
+  $("#varRows").addEventListener("click", (e) => {
+    const del = e.target.closest("[data-vdel]");
+    if (!del) return;
+    state.vars.splice(+del.dataset.vdel, 1);
+    saveVars(); renderVarRows();
+  });
+  $("#genReverseBtn").addEventListener("click", genReverse);
+  $("#copyReverseBtn").addEventListener("click", async () => {
+    const t = $("#reverseOut").value;
+    if (!t) return toast("请先生成反推提示词");
+    try {
+      await navigator.clipboard.writeText(t);
+    } catch {
+      const ta = $("#reverseOut");
+      ta.select();
+      document.execCommand("copy");
+    }
+    toast("反推提示词已复制");
+  });
 
   document.querySelectorAll("[data-close]").forEach((b) =>
     b.addEventListener("click", () => hide(b.dataset.close))
