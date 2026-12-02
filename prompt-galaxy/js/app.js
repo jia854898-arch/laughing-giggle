@@ -14,8 +14,8 @@
     cat: "全部",
     q: "",
     favs: new Set(JSON.parse(localStorage.getItem(LS_FAV) || "[]")),
-    mine: JSON.parse(localStorage.getItem(LS_MINE) || "[]"),
-    rv: JSON.parse(localStorage.getItem(LS_RV) || "[]"),
+    mine: (() => { try { const a = JSON.parse(localStorage.getItem(LS_MINE) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } })(),
+    rv: (() => { try { const a = JSON.parse(localStorage.getItem(LS_RV) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } })(),
     rvFilter: "全部",
     upData: null,
     negSel: new Set(),
@@ -23,6 +23,17 @@
     editId: null,
     qcRunning: false,
   };
+
+  /* localStorage 写入防护:配额满/隐私模式时不抛异常,保证 UI 先更新 */
+  function safeSet(key, val) {
+    try {
+      localStorage.setItem(key, val);
+      return true;
+    } catch (e) {
+      toast("浏览器存储空间不足,本次改动仅在当前页面生效");
+      return false;
+    }
+  }
 
   /* 封面质检重生成记录与种子封面覆盖 */
   const qcRec = JSON.parse(localStorage.getItem(LS_QC) || "{}");
@@ -198,14 +209,14 @@
     if (idx < 0) return;
     const item = state.mine[idx];
     state.mine.splice(idx, 1);
-    localStorage.setItem(LS_MINE, JSON.stringify(state.mine));
+    safeSet(LS_MINE, JSON.stringify(state.mine));
     state.favs.delete(id);
-    localStorage.setItem(LS_FAV, JSON.stringify([...state.favs]));
-    if (qcRec[id] !== undefined) { delete qcRec[id]; localStorage.setItem(LS_QC, JSON.stringify(qcRec)); }
+    safeSet(LS_FAV, JSON.stringify([...state.favs]));
+    if (qcRec[id] !== undefined) { delete qcRec[id]; safeSet(LS_QC, JSON.stringify(qcRec)); }
     if (!item.mine) {
       if (qcOvr[id] !== undefined) {
         delete qcOvr[id];
-        localStorage.setItem(LS_OVR, JSON.stringify(qcOvr));
+        safeSet(LS_OVR, JSON.stringify(qcOvr));
       }
       const seed = SEED_PROMPTS.find((x) => x.id === id);
       if (seed) seed.cover = img((seed.prompt || "").slice(0, 200), "portrait_4_3");
@@ -257,7 +268,7 @@
   /* ---------- 收藏 ---------- */
   function toggleFav(id) {
     state.favs.has(id) ? state.favs.delete(id) : state.favs.add(id);
-    localStorage.setItem(LS_FAV, JSON.stringify([...state.favs]));
+    safeSet(LS_FAV, JSON.stringify([...state.favs]));
     toast(state.favs.has(id) ? "已加入收藏" : "已取消收藏");
     renderMeta(); renderGrid(); syncFavBtn();
   }
@@ -550,7 +561,7 @@
       return toast("请先在 ⚙ 设置 中配置接口密钥");
     }
     if (!raw) { status.textContent = "请粘贴待解析提示词"; return toast("请粘贴待解析提示词"); }
-    localStorage.setItem(LS_ARK, JSON.stringify({ key, model, vision: v("arkVision") }));
+    safeSet(LS_ARK, JSON.stringify({ key, model, vision: v("arkVision") }));
     status.textContent = "解析中…";
     $("#parseBtn").disabled = true;
     try {
@@ -584,10 +595,10 @@
     const mine = state.mine.find((x) => x.id === id);
     if (mine) {
       mine.cover = url;
-      localStorage.setItem(LS_MINE, JSON.stringify(state.mine));
+      safeSet(LS_MINE, JSON.stringify(state.mine));
     } else {
       qcOvr[id] = url;
-      localStorage.setItem(LS_OVR, JSON.stringify(qcOvr));
+      safeSet(LS_OVR, JSON.stringify(qcOvr));
       const seed = SEED_PROMPTS.find((x) => x.id === id);
       if (seed) seed.cover = url;
     }
@@ -612,7 +623,7 @@
     const todo = all().filter((p) => qcRec[p.id] !== "pass" && (qcRec[p.id] || 0) < 2 && p.cover && p.cover.startsWith(IMG_BASE));
     if (!todo.length) { qcStatus("已完成:全部通过或已达重生成上限"); return; }
     state.qcRunning = true;
-    localStorage.setItem(LS_ARK, JSON.stringify({ key: v("arkKey"), model: v("arkModel"), vision: v("arkVision") }));
+    safeSet(LS_ARK, JSON.stringify({ key: v("arkKey"), model: v("arkModel"), vision: v("arkVision") }));
     let fixed = 0;
     for (let i = 0; i < todo.length; i++) {
       const p = todo[i];
@@ -628,7 +639,7 @@
           fixed++;
           renderGrid(); renderMeta();
         }
-        localStorage.setItem(LS_QC, JSON.stringify(qcRec));
+        safeSet(LS_QC, JSON.stringify(qcRec));
       } catch (e) { /* 单条失败跳过 */ }
       await new Promise((r) => setTimeout(r, 800));
     }
@@ -832,8 +843,8 @@
       if (!base.mine) merged.edited = true;
       if (idx >= 0) state.mine[idx] = merged;
       else state.mine.unshift(merged);
-      localStorage.setItem(LS_MINE, JSON.stringify(state.mine));
-      if (state.upData) { qcRec[state.editId] = "pass"; localStorage.setItem(LS_QC, JSON.stringify(qcRec)); }
+      safeSet(LS_MINE, JSON.stringify(state.mine));
+      if (state.upData) { qcRec[state.editId] = "pass"; safeSet(LS_QC, JSON.stringify(qcRec)); }
       e.target.reset();
       clearStruct();
       $("#rawPrompt").value = ""; $("#parseStatus").textContent = ""; $("#charCount").textContent = "";
@@ -854,7 +865,7 @@
       hot: 0,
     }, common);
     state.mine.unshift(item);
-    localStorage.setItem(LS_MINE, JSON.stringify(state.mine));
+    safeSet(LS_MINE, JSON.stringify(state.mine));
     e.target.reset();
     clearStruct();
     $("#rawPrompt").value = ""; $("#parseStatus").textContent = ""; $("#charCount").textContent = "";
@@ -884,7 +895,7 @@
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
   function saveRv() {
-    localStorage.setItem(LS_RV, JSON.stringify(state.rv));
+    return safeSet(LS_RV, JSON.stringify(state.rv));
   }
 
   function rvAdd() {
@@ -892,9 +903,9 @@
     if (!title) { toast("请填写标题"); $("#rvTitle").focus(); return; }
     if (!prompt) { toast("请填写提示词"); $("#rvPrompt").focus(); return; }
     state.rv.unshift({ id: "r" + Date.now(), title, type, prompt, created: Date.now() });
-    saveRv();
     $("#rvTitle").value = ""; $("#rvPrompt").value = ""; $("#rvType").value = "图片";
     renderRvLib();
+    saveRv();
     toast("已保存到反推提示词库");
   }
 
@@ -922,16 +933,18 @@
 
   function rvDelete(id) {
     askConfirm("删除后,该条目将从本浏览器的反推提示词库移除。", () => {
-      state.rv = state.rv.filter((x) => x.id !== id);
-      saveRv();
+      const before = state.rv.length;
+      state.rv = state.rv.filter((x) => String(x.id) !== String(id));
+      if (state.rv.length === before) { toast("未找到该条目,列表已刷新"); }
       renderRvLib();
+      saveRv();
       toast("已删除该条反推提示词");
     });
   }
 
   /* ---------- 弹窗 / Toast 工具 ---------- */
   function show(id) { $("#" + id).hidden = false; document.body.style.overflow = "hidden"; }
-  function hide(id) { $("#" + id).hidden = true; document.body.style.overflow = ""; }
+  function hide(id) { $("#" + id).hidden = true; if (!document.querySelector(".modal:not([hidden])")) document.body.style.overflow = ""; }
   let toastTimer;
   function toast(msg) {
     const t = $("#toast");
