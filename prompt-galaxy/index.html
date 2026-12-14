@@ -120,17 +120,19 @@
     </div>
     <div class="detail-right">
       <p class="d-cat" id="dCat"></p>
-      <h2 id="dTitle"></h2>
-      <div class="move-zone">
-        <button class="btn btn-line move-btn" id="moveOpenBtn">▦ 移动到…</button>
-        <div class="move-picker" id="movePicker" hidden>
-          <select id="moveBoard" aria-label="目标板块"></select>
-          <select id="moveCat" aria-label="目标细分分类"></select>
-          <span class="move-btns">
-            <button type="button" class="btn btn-gold" id="moveConfirmBtn">确认移动</button>
-            <button type="button" class="btn btn-line" id="moveCancelBtn">取消</button>
-          </span>
-        </div>
+      <div class="d-title-row">
+        <h2 id="dTitle"></h2>
+        <span class="move-wrap">
+          <button class="move-link" id="moveOpenBtn">移动到 ▸</button>
+          <div class="move-pop" id="movePicker" hidden>
+            <label>板块<select id="moveBoard" aria-label="目标板块"></select></label>
+            <label>细分分类<select id="moveCat" aria-label="目标细分分类"></select></label>
+            <div class="move-btns">
+              <button type="button" class="btn btn-gold" id="moveConfirmBtn">确认移动</button>
+              <button type="button" class="btn btn-line" id="moveCancelBtn">取消</button>
+            </div>
+          </div>
+        </span>
       </div>
       <div class="d-tabs">
         <button class="d-tab active" data-dtab="full">完整提示词</button>

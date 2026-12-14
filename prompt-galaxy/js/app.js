@@ -1160,6 +1160,10 @@
     applyMove(state.current, $("#moveBoard").value, $("#moveCat").value);
   });
   $("#moveCancelBtn").addEventListener("click", () => { $("#movePicker").hidden = true; });
+  document.addEventListener("click", (e) => {
+    const pop = $("#movePicker");
+    if (!pop.hidden && !e.target.closest(".move-wrap")) pop.hidden = true;
+  });
   $("#copyMovesBtn").addEventListener("click", () => {
     const moves = getMoves();
     if (!moves.length) return toast("暂无移动记录");
