@@ -7,6 +7,7 @@
   const LS_QC = "pg_qc";
   const LS_OVR = "pg_ovr";
   const LS_RV = "pg_rv";
+  const LS_MOVES = "pg_moves";
   const CHAR_LIMIT = 400;
 
   const state = {
@@ -315,7 +316,61 @@
     $("#dTips").innerHTML = (p.tips || []).map((t) => `<li>${t}</li>`).join("");
     syncFavBtn();
     switchDTab("full");
+    $("#movePicker").hidden = true;
     show("detailModal");
+  }
+
+  /* ---------- 移动到指定板块/分类(手动优先,自动规则跳过) ---------- */
+  function fillMoveSelects(p) {
+    $("#moveBoard").innerHTML = Object.keys(BOARDS)
+      .map((k) => `<option value="${k}"${k === p.board ? " selected" : ""}>${BOARDS[k].name}</option>`)
+      .join("");
+    $("#moveCat").innerHTML = BOARDS[p.board].cats
+      .map((c) => `<option${c === p.cat ? " selected" : ""}>${c}</option>`)
+      .join("");
+  }
+
+  function getMoves() {
+    try { const a = JSON.parse(localStorage.getItem(LS_MOVES) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+
+  function renderMoves() {
+    const moves = getMoves();
+    $("#movesCount").textContent = moves.length + " 条";
+    $("#movesList").innerHTML = moves.length
+      ? moves.map((m) => `<p class="move-line"><b>${m.title}</b><span>${m.from} → ${m.to}</span></p>`).join("")
+      : '<p class="var-empty">暂无移动记录。</p>';
+  }
+
+  function applyMove(p, nb, nc) {
+    const from = BOARDS[p.board].name + " / " + p.cat;
+    const to = BOARDS[nb].name + " / " + nc;
+    if (p.board === nb && p.cat === nc) { toast("已在该位置"); return; }
+    const idx = state.mine.findIndex((x) => x.id === p.id);
+    let rec;
+    if (idx >= 0) rec = state.mine[idx];
+    else {
+      const seed = SEED_PROMPTS.find((x) => x.id === p.id);
+      if (!seed) return;
+      rec = Object.assign({}, seed, { edited: true });
+      state.mine.unshift(rec);
+    }
+    rec.movedFrom = rec.movedFrom || from;
+    rec.board = nb;
+    rec.cat = nc;
+    rec.manual = true;
+    if (nb === "text") delete rec.cover;
+    else if (!rec.cover || !rec.cover.startsWith(IMG_BASE)) rec.cover = img((rec.prompt || "").slice(0, 200), "portrait_4_3");
+    safeSet(LS_MINE, JSON.stringify(state.mine));
+    const moves = getMoves();
+    const mi = moves.findIndex((m) => m.id === p.id);
+    const entry = { id: p.id, title: p.title, from: rec.movedFrom, to, at: Date.now() };
+    mi >= 0 ? (moves[mi] = entry) : moves.push(entry);
+    safeSet(LS_MOVES, JSON.stringify(moves));
+    state.current = rec;
+    renderAll();
+    openDetail(p.id);
+    toast("已移动到「" + to + "」,清单已记录");
   }
 
   function switchDTab(tab) {
@@ -1090,6 +1145,27 @@
   $("#copyBtn").addEventListener("click", () => state.current && copyText(state.current.prompt, "提示词已复制,去生成同款吧"));
   $("#dFavBtn").addEventListener("click", () => state.current && toggleFav(state.current.id));
 
+  /* 移动按钮 */
+  $("#moveOpenBtn").addEventListener("click", () => {
+    if (!state.current) return;
+    fillMoveSelects(state.current);
+    $("#movePicker").hidden = !$("#movePicker").hidden;
+  });
+  $("#moveBoard").addEventListener("change", () => {
+    const nb = $("#moveBoard").value;
+    $("#moveCat").innerHTML = BOARDS[nb].cats.map((c) => `<option>${c}</option>`).join("");
+  });
+  $("#moveConfirmBtn").addEventListener("click", () => {
+    if (!state.current) return;
+    applyMove(state.current, $("#moveBoard").value, $("#moveCat").value);
+  });
+  $("#moveCancelBtn").addEventListener("click", () => { $("#movePicker").hidden = true; });
+  $("#copyMovesBtn").addEventListener("click", () => {
+    const moves = getMoves();
+    if (!moves.length) return toast("暂无移动记录");
+    copyText(moves.map((m) => `${m.title}:${m.from} → ${m.to}`).join("\n"), "移动清单已复制,发给站长即可固化");
+  });
+
   /* 提交弹窗 · 结构区 */
   $("#submitModal").addEventListener("input", (e) => {
     if (e.target.closest("#sPaneStruct")) {
@@ -1137,7 +1213,7 @@
 
   $("#submitOpenBtn").addEventListener("click", () => {
     exitEditMode();
-    fillSelects(); clearStruct(); resetUp(); restoreArk(); refreshStructure();
+    fillSelects(); clearStruct(); resetUp(); restoreArk(); refreshStructure(); renderMoves();
     $("#autoHint").textContent = "提示:填写上方结构字段后,此处自动汇总。";
     show("submitModal");
   });

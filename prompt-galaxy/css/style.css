@@ -283,6 +283,25 @@ textarea { resize: vertical; }
 .fav-btn.on { color: #fff; background: var(--blue); border-color: var(--blue); }
 .empty { color: var(--mut-2); text-align: center; padding: 60px 0; }
 
+/* ---------- 详情页移动按钮 ---------- */
+.move-zone { display: flex; flex-direction: column; gap: 10px; margin: -6px 0 14px; }
+.move-btn { align-self: flex-start; font-size: 12px; padding: 6px 16px; }
+.move-picker {
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  border: 1px solid var(--line-soft); border-radius: 14px;
+  background: var(--card-2); padding: 12px 14px;
+}
+.move-picker select { width: auto; min-width: 150px; flex-shrink: 0; }
+.move-btns { display: flex; gap: 8px; margin-left: auto; }
+/* 移动清单 */
+.moves-block { border-top: 1px solid var(--line-soft); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.moves-title { font-size: 12px; font-weight: 600; color: var(--ink); }
+.moves-title span { font-weight: 400; color: var(--mut-2); font-size: 11px; margin-left: 4px; }
+.moves-list { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+.move-line { display: flex; justify-content: space-between; gap: 10px; font-size: 11.5px; color: var(--mut); background: #fff; border: 1px solid var(--line-soft); border-radius: 10px; padding: 6px 12px; }
+.move-line b { color: var(--ink); font-weight: 500; flex-shrink: 0; }
+.move-line span { color: var(--blue); text-align: right; }
+
 /* ---------- 纯文字卡片(文本板块) ---------- */
 .card-text-body {
   padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 8px;

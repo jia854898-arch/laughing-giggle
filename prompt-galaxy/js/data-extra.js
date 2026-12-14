@@ -826,7 +826,7 @@ SEED_PROMPTS.push(
  */
 const PRODUCT_KW = ["产品", "瓶", "胶囊", "包装", "罐", "盒", "剂"];
 SEED_PROMPTS.forEach((p) => {
-  if (p.board === "text") return;
+  if (p.board === "text" || p.manual) return;
   if (p.cat === "参考资料") { p.board = "text"; return; }
   if (!PRODUCT_KW.some((k) => (p.prompt || "").includes(k))) {
     p.board = "text";

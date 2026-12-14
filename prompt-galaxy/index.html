@@ -121,6 +121,17 @@
     <div class="detail-right">
       <p class="d-cat" id="dCat"></p>
       <h2 id="dTitle"></h2>
+      <div class="move-zone">
+        <button class="btn btn-line move-btn" id="moveOpenBtn">▦ 移动到…</button>
+        <div class="move-picker" id="movePicker" hidden>
+          <select id="moveBoard" aria-label="目标板块"></select>
+          <select id="moveCat" aria-label="目标细分分类"></select>
+          <span class="move-btns">
+            <button type="button" class="btn btn-gold" id="moveConfirmBtn">确认移动</button>
+            <button type="button" class="btn btn-line" id="moveCancelBtn">取消</button>
+          </span>
+        </div>
+      </div>
       <div class="d-tabs">
         <button class="d-tab active" data-dtab="full">完整提示词</button>
         <button class="d-tab" data-dtab="struct">提示词结构</button>
@@ -255,6 +266,12 @@
               <label class="qc-label">封面 AI 质检<span class="qc-status" id="qcStatus">未启用</span></label>
             </div>
             <p class="auto-hint">密钥仅保存在本浏览器,用于「AI 智能解析」与「封面质检重生成」调用豆包/火山方舟接口。质检会逐个检查全站封面,不合格自动重生成(最多 2 次)。</p>
+            <div class="moves-block">
+              <h5 class="moves-title">移动清单 <span id="movesCount">0 条</span></h5>
+              <div class="moves-list" id="movesList"></div>
+              <button type="button" class="btn btn-line" id="copyMovesBtn">⧉ 复制移动清单</button>
+              <p class="auto-hint">把清单发给站长即可固化进正式库,所有人可见。</p>
+            </div>
           </div>
         </details>
       </div>
