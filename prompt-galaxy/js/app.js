@@ -105,7 +105,9 @@
     $("#pickList").innerHTML = picks
       .map(
         (p) => `<button class="pick" data-id="${p.id}">
-          <img src="${p.cover}" alt="${p.title}" loading="lazy" data-fb="${encodeURIComponent(p.prompt)}" onerror="PG_coverFallback(this)" onload="PG_imgRetry(this)" />
+          ${p.board === "text"
+            ? `<span class="pick-text">✦</span>`
+            : `<img src="${p.cover}" alt="${p.title}" loading="lazy" data-fb="${encodeURIComponent(p.prompt)}" onerror="PG_coverFallback(this)" onload="PG_imgRetry(this)" />`}
           <span class="pick-info"><b>${p.title}</b><span>${p.cat} · ${p.model}</span></span>
         </button>`
       )
@@ -154,13 +156,78 @@
       .join("");
   }
 
+  /* AI 增色工具卡(文本板块顶部) */
+  const BOOST_INSTR = {
+    "生图": "你是资深 AI 绘画提示词增色大师。请把下面这段粗糙的生图提示词改写增强:补足风格调性、构图视角、场景细节、材质光影、色彩与质量词,保留原意不添加不存在的产品/主体,语言凝练专业,总字数 300 字以内。只输出最终提示词正文,不要任何解释。\n原提示词:",
+    "生视频": "你是资深 AI 视频提示词增色大师。请把下面这段粗糙的生视频提示词改写增强:补足时长画幅、主体动作、运镜方式、光影氛围与连贯性约束,保留原意,总字数 300 字以内。只输出最终提示词正文,不要任何解释。\n原提示词:",
+  };
+
+  function boostCard() {
+    return `<div class="card boost-card">
+      <div class="boost-head">
+        <h3>✨ 提示词增色</h3>
+        <p>粘贴一段粗糙提示词,AI 自动补足风格、构图、光影、细节与质量词,变成可直接出片的高级提示词。</p>
+      </div>
+      <textarea id="boostInput" rows="3" placeholder="例:一个杯子放在桌上,好看一点"></textarea>
+      <div class="boost-row">
+        <select id="boostMode"><option>生图</option><option>生视频</option></select>
+        <button type="button" class="btn btn-gold" id="boostBtn">⚡ AI 增色</button>
+        <button type="button" class="btn btn-line" id="boostCopyBtn">⧉ 复制结果</button>
+      </div>
+      <p class="auto-hint" id="boostStatus"></p>
+      <pre id="boostOut" hidden></pre>
+    </div>`;
+  }
+
+  async function runBoost() {
+    let cfg = {};
+    try { cfg = JSON.parse(localStorage.getItem(LS_ARK) || "{}"); } catch (e) { /* ignore */ }
+    const raw = v("boostInput");
+    const status = $("#boostStatus");
+    if (!cfg.key || !cfg.model) {
+      status.textContent = "请先在「提交提示词 → ⚙ 设置」中配置 API Key 与模型 ID";
+      return toast("请先配置接口密钥(提交弹窗 ⚙ 设置)");
+    }
+    if (!raw) { status.textContent = "请粘贴待增色提示词"; return; }
+    status.textContent = "增色中…";
+    $("#boostBtn").disabled = true;
+    try {
+      const out = await arkChat([{ role: "user", content: BOOST_INSTR[$("#boostMode").value] + raw }], cfg.model);
+      $("#boostOut").textContent = out.trim();
+      $("#boostOut").hidden = false;
+      status.textContent = "增色完成,可复制使用";
+    } catch (e) {
+      status.textContent = "增色失败:" + (e.message || "网络异常");
+    } finally {
+      $("#boostBtn").disabled = false;
+    }
+  }
+
   function renderGrid() {
     const list = filtered();
     $("#emptyTip").hidden = list.length > 0;
-    $("#grid").innerHTML = list
+    $("#grid").innerHTML = (state.board === "text" ? boostCard() : "")
+      + list
       .map((p, i) => {
         const fav = state.favs.has(p.id);
         const mineCard = p.mine || p.edited;
+        const foot = `<div class="card-foot">
+              <button class="btn btn-line" data-id="${p.id}">查看提示词</button>
+              ${mineCard ? `<button class="btn del-btn" data-del="${p.id}" aria-label="删除这条提示词">🗑 删除</button>` : ""}
+              <button class="fav-btn${fav ? " on" : ""}" data-fav="${p.id}" title="收藏" aria-label="收藏">${fav ? "★" : "☆"}</button>
+            </div>`;
+        if (p.board === "text") {
+          return `<article class="card card-text" style="animation-delay:${Math.min(i, 8) * 55}ms">
+          <button class="edit-btn" data-edit="${p.id}" title="修改这条提示词">✎ 修改</button>
+          <div class="card-text-body" data-id="${p.id}">
+            <span class="card-cat">${p.cat}${mineCard ? ` · ${p.mine ? "我提交的" : "已修改"}` : ""}</span>
+            <h3 class="card-title">${p.title}</h3>
+            <p class="card-excerpt">${p.prompt.slice(0, 150)}${p.prompt.length > 150 ? "…" : ""}</p>
+            <div class="card-tags">${p.tags.slice(0, 3).map((t) => `<span>#${t}</span>`).join("")}</div>
+          </div>
+          <div class="card-body card-text-foot">${foot}</div>
+        </article>`;
+        }
         return `<article class="card" style="animation-delay:${Math.min(i, 8) * 55}ms">
           <button class="edit-btn" data-edit="${p.id}" title="修改这条提示词">✎ 修改</button>
           <button class="card-cover" data-id="${p.id}" aria-label="查看 ${p.title}">
@@ -173,11 +240,7 @@
             <span class="card-cat">${p.cat}</span>
             <h3 class="card-title">${p.title}</h3>
             <p class="card-desc">${p.desc}</p>
-            <div class="card-foot">
-              <button class="btn btn-line" data-id="${p.id}">查看提示词</button>
-              ${mineCard ? `<button class="btn del-btn" data-del="${p.id}" aria-label="删除这条提示词">🗑 删除</button>` : ""}
-              <button class="fav-btn${fav ? " on" : ""}" data-fav="${p.id}" title="收藏" aria-label="收藏">${fav ? "★" : "☆"}</button>
-            </div>
+            ${foot}
           </div>
         </article>`;
       })
@@ -232,10 +295,11 @@
     const p = all().find((x) => x.id === id);
     if (!p) return;
     state.current = p;
+    $(".detail-box").classList.toggle("no-img", p.board === "text");
     $("#dCover").dataset.fb = encodeURIComponent(p.prompt);
     delete $("#dCover").dataset.fbDone;
     delete $("#dCover").dataset.retries;
-    $("#dCover").src = p.cover;
+    if (p.board !== "text") $("#dCover").src = p.cover;
     $("#dTool").textContent = "工具 " + p.tool;
     $("#dRatio").textContent = "画幅 " + p.ratio;
     $("#dModel").textContent = "模型 " + p.model;
@@ -408,6 +472,7 @@
 
   function refreshStructure() {
     const isText = activeSet() === "text";
+    $(".upload-block").style.display = isText ? "none" : "";
     $("#sPaneStruct").style.display = isText ? "none" : "";
     if (isText) { updateCharCount(); return; }
     const isImg = activeSet() === "graphic";
@@ -625,7 +690,7 @@
   async function runQC() {
     if (state.qcRunning) return;
     if (!v("arkKey") || !v("arkVision")) { qcStatus("未启用(在上方填写 API Key 与视觉模型 ID)"); return; }
-    const todo = all().filter((p) => qcRec[p.id] !== "pass" && (qcRec[p.id] || 0) < 2 && p.cover && p.cover.startsWith(IMG_BASE));
+    const todo = all().filter((p) => p.board !== "text" && qcRec[p.id] !== "pass" && (qcRec[p.id] || 0) < 2 && p.cover && p.cover.startsWith(IMG_BASE));
     if (!todo.length) { qcStatus("已完成:全部通过或已达重生成上限"); return; }
     state.qcRunning = true;
     safeSet(LS_ARK, JSON.stringify({ key: v("arkKey"), model: v("arkModel"), vision: v("arkVision") }));
@@ -983,6 +1048,12 @@
   });
 
   $("#grid").addEventListener("click", (e) => {
+    if (e.target.closest("#boostBtn")) return runBoost();
+    if (e.target.closest("#boostCopyBtn")) {
+      const t = $("#boostOut");
+      if (!t || t.hidden) return toast("请先增色");
+      return copyText(t.textContent, "增色结果已复制");
+    }
     const fav = e.target.closest("[data-fav]");
     if (fav) return toggleFav(fav.dataset.fav);
     const del = e.target.closest("[data-del]");

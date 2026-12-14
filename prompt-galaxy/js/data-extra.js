@@ -790,7 +790,52 @@ SEED_PROMPTS.push(
   }
 );
 
-/* 新卡片封面同样按正文首段生成 */
+SEED_PROMPTS.push(
+  /* ================= 文本与工作流 / 提示词增色 ================= */
+  {
+    id: "e1", board: "text", cat: "提示词增色",
+    title: "画面想法扩写|300字生图提示词",
+    desc: "把一个简短画面想法扩写成完整生图提示词的元指令,控制字数,直接可用。",
+    tool: "豆包", model: "豆包 1.5 Pro", ratio: "—",
+    tags: ["扩写", "元提示词", "增色"], featured: false, hot: 84,
+    prompt: "帮我扩写一下内容为生图提示词。内容:【粘贴你的画面想法,例:鱼油胶囊弹出,环绕 DHA+EPA+VE 成分标签(荧光高亮),场景科技感促销背景】。字数控制在300字以内。",
+    structure: [
+      { part: "机制", text: "简短想法 → AI 扩写为完整生图提示词" },
+      { part: "约束", text: "字数上限可调(默认300字)" },
+    ],
+    tips: ["想法里保留主体+卖点+氛围三要素,扩写方向更准。"],
+  },
+  {
+    id: "e2", board: "text", cat: "提示词增色",
+    title: "模型适配增色|Seedream 习惯版",
+    desc: "要求按 Seedream 4.6/5.0 lite 最新输入习惯扩写并自动附负面词的增色指令。",
+    tool: "豆包", model: "豆包 1.5 Pro", ratio: "—",
+    tags: ["模型适配", "负面词", "增色"], featured: false, hot: 86,
+    prompt: "帮我扩写和整理内容为生图提示词。内容:【粘贴你的画面想法,例:产品瓶身展示画面,产品是氨基酸胶囊,匹配合理的背景】。字数控制在300字内。增加负面提示词保证画面不崩坏。需要适配图片 Seedream 4.6 或者 Seedream 5.0 lite 生图模型的最新输入习惯的提示词。",
+    structure: [
+      { part: "机制", text: "扩写+整理+自动补负面词三合一" },
+      { part: "适配", text: "指定目标模型输入习惯,出词更可控" },
+    ],
+    tips: ["换目标模型时只改最后一句的模型名即可。"],
+  }
+);
+
+/* ================= 自动归类规则 =================
+ * 1) 「参考资料」分类整体归入文本与工作流板块
+ * 2) 正文不含产品关键词(产品/瓶/胶囊/包装/罐/盒/剂)的提示词 → 文本板块「场景与风格」
+ */
+const PRODUCT_KW = ["产品", "瓶", "胶囊", "包装", "罐", "盒", "剂"];
 SEED_PROMPTS.forEach((p) => {
+  if (p.board === "text") return;
+  if (p.cat === "参考资料") { p.board = "text"; return; }
+  if (!PRODUCT_KW.some((k) => (p.prompt || "").includes(k))) {
+    p.board = "text";
+    p.cat = "场景与风格";
+  }
+});
+
+/* 封面按各卡自身提示词正文生成;纯文字板块不生成并清除遗留封面 */
+SEED_PROMPTS.forEach((p) => {
+  if (p.board === "text") { delete p.cover; return; }
   if (!p.cover) p.cover = img((p.prompt || "").slice(0, 200), "portrait_4_3");
 });
