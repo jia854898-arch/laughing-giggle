@@ -1,0 +1,989 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "mcp-excalidraw-server",
+  "elements": [
+    {
+      "id": "t1",
+      "type": "text",
+      "x": 60,
+      "y": 40,
+      "width": 420,
+      "height": 36,
+      "strokeColor": "#0A0A0A",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "建立网站的基本逻辑",
+      "fontSize": 28,
+      "fontFamily": 2,
+      "createdAt": "2026-12-18T02:02:14.750Z",
+      "updatedAt": "2026-12-18T02:02:14.750Z",
+      "version": 1,
+      "textAlign": "left"
+    },
+    {
+      "id": "t2",
+      "type": "text",
+      "x": 60,
+      "y": 86,
+      "width": 680,
+      "height": 24,
+      "strokeColor": "#404040",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "一个核心 · 七大板块 · 可持续扩展 —— 每个板块对应上线前的一组验收检查点",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "createdAt": "2026-12-18T02:02:14.750Z",
+      "updatedAt": "2026-12-18T02:02:14.750Z",
+      "version": 1,
+      "textAlign": "left"
+    },
+    {
+      "id": "core",
+      "type": "rectangle",
+      "x": 770,
+      "y": 520,
+      "width": 200,
+      "height": 100,
+      "strokeColor": "#654ACB",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "label": {
+        "text": "网站搭建\n核心逻辑"
+      },
+      "roundness": {
+        "type": 3
+      },
+      "fillStyle": "solid",
+      "createdAt": "2026-12-18T02:02:14.751Z",
+      "updatedAt": "2026-12-18T02:03:21.577Z",
+      "version": 2,
+      "backgroundColor": "#654ACB"
+    },
+    {
+      "id": "b1",
+      "type": "rectangle",
+      "x": 500,
+      "y": 380,
+      "width": 170,
+      "height": 60,
+      "strokeColor": "#654ACB",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "label": {
+        "text": "① 结构"
+      },
+      "roundness": {
+        "type": 3
+      },
+      "fillStyle": "solid",
+      "createdAt": "2026-12-18T02:02:14.751Z",
+      "updatedAt": "2026-12-18T02:03:21.581Z",
+      "version": 2,
+      "backgroundColor": "#EEEFFF"
+    },
+    {
+      "id": "b2",
+      "type": "rectangle",
+      "x": 500,
+      "y": 540,
+      "width": 170,
+      "height": 60,
+      "strokeColor": "#654ACB",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "label": {
+        "text": "② 内容"
+      },
+      "roundness": {
+        "type": 3
+      },
+      "fillStyle": "solid",
+      "createdAt": "2026-12-18T02:02:14.751Z",
+      "updatedAt": "2026-12-18T02:03:21.583Z",
+      "version": 2,
+      "backgroundColor": "#EEEFFF"
+    },
+    {
+      "id": "b3",
+      "type": "rectangle",
+      "x": 500,
+      "y": 700,
+      "width": 170,
+      "height": 60,
+      "strokeColor": "#654ACB",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "label": {
+        "text": "③ 交互"
+      },
+      "roundness": {
+        "type": 3
+      },
+      "fillStyle": "solid",
+      "createdAt": "2026-12-18T02:02:14.751Z",
+      "updatedAt": "2026-12-18T02:03:21.590Z",
+      "version": 2,
+      "backgroundColor": "#EEEFFF"
+    },
+    {
+      "id": "b4",
+      "type": "rectangle",
+      "x": 1140,
+      "y": 300,
+      "width": 170,
+      "height": 60,
+      "strokeColor": "#654ACB",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "label": {
+        "text": "④ 状态"
+      },
+      "roundness": {
+        "type": 3
+      },
+      "fillStyle": "solid",
+      "createdAt": "2026-12-18T02:02:14.751Z",
+      "updatedAt": "2026-12-18T02:03:21.593Z",
+      "version": 2,
+      "backgroundColor": "#EEEFFF"
+    },
+    {
+      "id": "b5",
+      "type": "rectangle",
+      "x": 1140,
+      "y": 460,
+      "width": 170,
+      "height": 60,
+      "strokeColor": "#654ACB",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "label": {
+        "text": "⑤ 适配"
+      },
+      "roundness": {
+        "type": 3
+      },
+      "fillStyle": "solid",
+      "createdAt": "2026-12-18T02:02:14.751Z",
+      "updatedAt": "2026-12-18T02:03:21.595Z",
+      "version": 2,
+      "backgroundColor": "#EEEFFF"
+    },
+    {
+      "id": "b6",
+      "type": "rectangle",
+      "x": 1140,
+      "y": 620,
+      "width": 170,
+      "height": 60,
+      "strokeColor": "#654ACB",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "label": {
+        "text": "⑥ 元信息"
+      },
+      "roundness": {
+        "type": 3
+      },
+      "fillStyle": "solid",
+      "createdAt": "2026-12-18T02:02:14.751Z",
+      "updatedAt": "2026-12-18T02:03:21.598Z",
+      "version": 2,
+      "backgroundColor": "#EEEFFF"
+    },
+    {
+      "id": "b7",
+      "type": "rectangle",
+      "x": 1140,
+      "y": 780,
+      "width": 170,
+      "height": 60,
+      "strokeColor": "#654ACB",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "label": {
+        "text": "⑦ 上线"
+      },
+      "roundness": {
+        "type": 3
+      },
+      "fillStyle": "solid",
+      "createdAt": "2026-12-18T02:02:14.751Z",
+      "updatedAt": "2026-12-18T02:03:21.600Z",
+      "version": 2,
+      "backgroundColor": "#EEEFFF"
+    },
+    {
+      "id": "s1",
+      "type": "rectangle",
+      "x": 120,
+      "y": 375,
+      "width": 300,
+      "height": 70,
+      "strokeColor": "#7373735C",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "label": {
+        "text": "每个页面有明确入口\n导航覆盖全部页面，无死链空链"
+      },
+      "roundness": {
+        "type": 3
+      },
+      "fillStyle": "solid",
+      "createdAt": "2026-12-18T02:02:14.751Z",
+      "updatedAt": "2026-12-18T02:03:21.603Z",
+      "version": 2,
+      "backgroundColor": "#FFFFFF"
+    },
+    {
+      "id": "s2",
+      "type": "rectangle",
+      "x": 120,
+      "y": 535,
+      "width": 300,
+      "height": 70,
+      "strokeColor": "#7373735C",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "label": {
+        "text": "文案、图片齐全\n图片定尺寸 + 压缩，不拖慢首屏"
+      },
+      "roundness": {
+        "type": 3
+      },
+      "fillStyle": "solid",
+      "createdAt": "2026-12-18T02:02:14.752Z",
+      "updatedAt": "2026-12-18T02:03:21.605Z",
+      "version": 2,
+      "backgroundColor": "#FFFFFF"
+    },
+    {
+      "id": "s3",
+      "type": "rectangle",
+      "x": 120,
+      "y": 695,
+      "width": 300,
+      "height": 70,
+      "strokeColor": "#7373735C",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "label": {
+        "text": "按钮有反馈\n表单有校验 + 提交结果提示"
+      },
+      "roundness": {
+        "type": 3
+      },
+      "fillStyle": "solid",
+      "createdAt": "2026-12-18T02:02:14.752Z",
+      "updatedAt": "2026-12-18T02:03:21.608Z",
+      "version": 2,
+      "backgroundColor": "#FFFFFF"
+    },
+    {
+      "id": "s4",
+      "type": "rectangle",
+      "x": 1400,
+      "y": 325,
+      "width": 320,
+      "height": 70,
+      "strokeColor": "#7373735C",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "label": {
+        "text": "四种状态都有交代\n加载中 / 空数据 / 出错 / 无权限"
+      },
+      "roundness": {
+        "type": 3
+      },
+      "fillStyle": "solid",
+      "createdAt": "2026-12-18T02:02:14.752Z",
+      "updatedAt": "2026-12-18T02:03:21.611Z",
+      "version": 2,
+      "backgroundColor": "#FFFFFF"
+    },
+    {
+      "id": "s5",
+      "type": "rectangle",
+      "x": 1400,
+      "y": 485,
+      "width": 320,
+      "height": 70,
+      "strokeColor": "#7373735C",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "label": {
+        "text": "手机 / 平板 / 桌面三档\n布局不串版"
+      },
+      "roundness": {
+        "type": 3
+      },
+      "fillStyle": "solid",
+      "createdAt": "2026-12-18T02:02:14.752Z",
+      "updatedAt": "2026-12-18T02:03:21.632Z",
+      "version": 2,
+      "backgroundColor": "#FFFFFF"
+    },
+    {
+      "id": "s6",
+      "type": "rectangle",
+      "x": 1400,
+      "y": 645,
+      "width": 320,
+      "height": 70,
+      "strokeColor": "#7373735C",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "label": {
+        "text": "标题 title / 描述 description\nfavicon / 分享缩略图"
+      },
+      "roundness": {
+        "type": 3
+      },
+      "fillStyle": "solid",
+      "createdAt": "2026-12-18T02:02:14.752Z",
+      "updatedAt": "2026-12-18T02:03:21.633Z",
+      "version": 2,
+      "backgroundColor": "#FFFFFF"
+    },
+    {
+      "id": "s7",
+      "type": "rectangle",
+      "x": 1400,
+      "y": 805,
+      "width": 320,
+      "height": 70,
+      "strokeColor": "#7373735C",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "label": {
+        "text": "Git 仓库托管 + 部署环境\n域名 HTTPS + 定期备份"
+      },
+      "roundness": {
+        "type": 3
+      },
+      "fillStyle": "solid",
+      "createdAt": "2026-12-18T02:02:14.752Z",
+      "updatedAt": "2026-12-18T02:03:21.635Z",
+      "version": 2,
+      "backgroundColor": "#FFFFFF"
+    },
+    {
+      "id": "bp",
+      "type": "rectangle",
+      "x": 785,
+      "y": 760,
+      "width": 170,
+      "height": 60,
+      "strokeColor": "#7373732E",
+      "strokeWidth": 1,
+      "strokeStyle": "dashed",
+      "roughness": 0,
+      "opacity": 100,
+      "label": {
+        "text": "＋ 新增分支"
+      },
+      "roundness": {
+        "type": 3
+      },
+      "fillStyle": "solid",
+      "createdAt": "2026-12-18T02:02:14.752Z",
+      "updatedAt": "2026-12-18T02:03:21.636Z",
+      "version": 2,
+      "backgroundColor": "#FAFAFA"
+    },
+    {
+      "id": "a1",
+      "type": "arrow",
+      "x": 773.9616297169161,
+      "y": 516.0837219463389,
+      "width": 100,
+      "height": 135,
+      "strokeColor": "#737373",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": null,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -128.5482594338323,
+          -72.16744389267774
+        ]
+      ],
+      "start": {
+        "id": "core"
+      },
+      "end": {
+        "id": "b1"
+      },
+      "startArrowhead": null,
+      "endArrowhead": "triangle",
+      "elbowed": false,
+      "createdAt": "2026-12-18T02:02:14.752Z",
+      "updatedAt": "2026-12-18T02:02:14.752Z",
+      "version": 1
+    },
+    {
+      "id": "a2",
+      "type": "arrow",
+      "x": 762,
+      "y": 570,
+      "width": 100,
+      "height": 0,
+      "strokeColor": "#737373",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": null,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -84,
+          0
+        ]
+      ],
+      "start": {
+        "id": "core"
+      },
+      "end": {
+        "id": "b2"
+      },
+      "startArrowhead": null,
+      "endArrowhead": "triangle",
+      "elbowed": false,
+      "createdAt": "2026-12-18T02:02:14.752Z",
+      "updatedAt": "2026-12-18T02:02:14.752Z",
+      "version": 1
+    },
+    {
+      "id": "a3",
+      "type": "arrow",
+      "x": 773.9616297169161,
+      "y": 623.9162780536611,
+      "width": 100,
+      "height": 135,
+      "strokeColor": "#737373",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": null,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -128.5482594338323,
+          72.16744389267774
+        ]
+      ],
+      "start": {
+        "id": "core"
+      },
+      "end": {
+        "id": "b3"
+      },
+      "startArrowhead": null,
+      "endArrowhead": "triangle",
+      "elbowed": false,
+      "createdAt": "2026-12-18T02:02:14.752Z",
+      "updatedAt": "2026-12-18T02:02:14.752Z",
+      "version": 1
+    },
+    {
+      "id": "a4",
+      "type": "arrow",
+      "x": 950.5858745249387,
+      "y": 515.5194087718725,
+      "width": 170,
+      "height": 215,
+      "strokeColor": "#737373",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": null,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          223.4115842834559,
+          -151.03881754374487
+        ]
+      ],
+      "start": {
+        "id": "core"
+      },
+      "end": {
+        "id": "b4"
+      },
+      "startArrowhead": null,
+      "endArrowhead": "triangle",
+      "elbowed": false,
+      "createdAt": "2026-12-18T02:02:14.752Z",
+      "updatedAt": "2026-12-18T02:02:14.752Z",
+      "version": 1
+    },
+    {
+      "id": "a5",
+      "type": "arrow",
+      "x": 977.8042891060023,
+      "y": 545.706075694422,
+      "width": 170,
+      "height": 70,
+      "strokeColor": "#737373",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": null,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          154.39142178799545,
+          -34.7924330789848
+        ]
+      ],
+      "start": {
+        "id": "core"
+      },
+      "end": {
+        "id": "b5"
+      },
+      "startArrowhead": null,
+      "endArrowhead": "triangle",
+      "elbowed": false,
+      "createdAt": "2026-12-18T02:02:14.753Z",
+      "updatedAt": "2026-12-18T02:02:14.753Z",
+      "version": 1
+    },
+    {
+      "id": "a6",
+      "type": "arrow",
+      "x": 977.8042891060023,
+      "y": 594.293924305578,
+      "width": 170,
+      "height": 70,
+      "strokeColor": "#737373",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": null,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          154.39142178799545,
+          34.7924330789848
+        ]
+      ],
+      "start": {
+        "id": "core"
+      },
+      "end": {
+        "id": "b6"
+      },
+      "startArrowhead": null,
+      "endArrowhead": "triangle",
+      "elbowed": false,
+      "createdAt": "2026-12-18T02:02:14.754Z",
+      "updatedAt": "2026-12-18T02:02:14.754Z",
+      "version": 1
+    },
+    {
+      "id": "a7",
+      "type": "arrow",
+      "x": 950.5858745249387,
+      "y": 624.4805912281275,
+      "width": 170,
+      "height": 215,
+      "strokeColor": "#737373",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": null,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          223.4115842834559,
+          151.03881754374493
+        ]
+      ],
+      "start": {
+        "id": "core"
+      },
+      "end": {
+        "id": "b7"
+      },
+      "startArrowhead": null,
+      "endArrowhead": "triangle",
+      "elbowed": false,
+      "createdAt": "2026-12-18T02:02:14.754Z",
+      "updatedAt": "2026-12-18T02:02:14.754Z",
+      "version": 1
+    },
+    {
+      "id": "c1",
+      "type": "arrow",
+      "x": 492,
+      "y": 410,
+      "width": 80,
+      "height": 0,
+      "strokeColor": "#737373",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": null,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -64,
+          0
+        ]
+      ],
+      "start": {
+        "id": "b1"
+      },
+      "end": {
+        "id": "s1"
+      },
+      "startArrowhead": null,
+      "endArrowhead": "triangle",
+      "elbowed": false,
+      "createdAt": "2026-12-18T02:02:14.754Z",
+      "updatedAt": "2026-12-18T02:02:14.754Z",
+      "version": 1
+    },
+    {
+      "id": "c2",
+      "type": "arrow",
+      "x": 492,
+      "y": 570,
+      "width": 80,
+      "height": 0,
+      "strokeColor": "#737373",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": null,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -64,
+          0
+        ]
+      ],
+      "start": {
+        "id": "b2"
+      },
+      "end": {
+        "id": "s2"
+      },
+      "startArrowhead": null,
+      "endArrowhead": "triangle",
+      "elbowed": false,
+      "createdAt": "2026-12-18T02:02:14.754Z",
+      "updatedAt": "2026-12-18T02:02:14.754Z",
+      "version": 1
+    },
+    {
+      "id": "c3",
+      "type": "arrow",
+      "x": 492,
+      "y": 730,
+      "width": 80,
+      "height": 0,
+      "strokeColor": "#737373",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": null,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -64,
+          0
+        ]
+      ],
+      "start": {
+        "id": "b3"
+      },
+      "end": {
+        "id": "s3"
+      },
+      "startArrowhead": null,
+      "endArrowhead": "triangle",
+      "elbowed": false,
+      "createdAt": "2026-12-18T02:02:14.754Z",
+      "updatedAt": "2026-12-18T02:02:14.754Z",
+      "version": 1
+    },
+    {
+      "id": "c4",
+      "type": "arrow",
+      "x": 1317.9681132477697,
+      "y": 338.32550267890474,
+      "width": 90,
+      "height": 30,
+      "strokeColor": "#737373",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": null,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          74.06377350446064,
+          6.632576731742802
+        ]
+      ],
+      "start": {
+        "id": "b4"
+      },
+      "end": {
+        "id": "s4"
+      },
+      "startArrowhead": null,
+      "endArrowhead": "triangle",
+      "elbowed": false,
+      "createdAt": "2026-12-18T02:02:14.754Z",
+      "updatedAt": "2026-12-18T02:02:14.754Z",
+      "version": 1
+    },
+    {
+      "id": "c5",
+      "type": "arrow",
+      "x": 1317.9681132477697,
+      "y": 498.32550267890474,
+      "width": 90,
+      "height": 30,
+      "strokeColor": "#737373",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": null,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          74.06377350446064,
+          6.632576731742802
+        ]
+      ],
+      "start": {
+        "id": "b5"
+      },
+      "end": {
+        "id": "s5"
+      },
+      "startArrowhead": null,
+      "endArrowhead": "triangle",
+      "elbowed": false,
+      "createdAt": "2026-12-18T02:02:14.754Z",
+      "updatedAt": "2026-12-18T02:02:14.754Z",
+      "version": 1
+    },
+    {
+      "id": "c6",
+      "type": "arrow",
+      "x": 1317.9681132477697,
+      "y": 658.3255026789047,
+      "width": 90,
+      "height": 30,
+      "strokeColor": "#737373",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": null,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          74.06377350446064,
+          6.632576731742688
+        ]
+      ],
+      "start": {
+        "id": "b6"
+      },
+      "end": {
+        "id": "s6"
+      },
+      "startArrowhead": null,
+      "endArrowhead": "triangle",
+      "elbowed": false,
+      "createdAt": "2026-12-18T02:02:14.754Z",
+      "updatedAt": "2026-12-18T02:02:14.754Z",
+      "version": 1
+    },
+    {
+      "id": "c7",
+      "type": "arrow",
+      "x": 1317.9681132477697,
+      "y": 818.3255026789047,
+      "width": 90,
+      "height": 30,
+      "strokeColor": "#737373",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": null,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          74.06377350446064,
+          6.632576731742688
+        ]
+      ],
+      "start": {
+        "id": "b7"
+      },
+      "end": {
+        "id": "s7"
+      },
+      "startArrowhead": null,
+      "endArrowhead": "triangle",
+      "elbowed": false,
+      "createdAt": "2026-12-18T02:02:14.754Z",
+      "updatedAt": "2026-12-18T02:02:14.754Z",
+      "version": 1
+    },
+    {
+      "id": "ap",
+      "type": "arrow",
+      "x": 870,
+      "y": 628,
+      "width": 0,
+      "height": 140,
+      "strokeColor": "#737373",
+      "strokeWidth": 1,
+      "strokeStyle": "dashed",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": null,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          124
+        ]
+      ],
+      "start": {
+        "id": "core"
+      },
+      "end": {
+        "id": "bp"
+      },
+      "startArrowhead": null,
+      "endArrowhead": "triangle",
+      "elbowed": false,
+      "createdAt": "2026-12-18T02:02:14.754Z",
+      "updatedAt": "2026-12-18T02:02:14.754Z",
+      "version": 1
+    },
+    {
+      "id": "t3",
+      "type": "text",
+      "x": 700,
+      "y": 860,
+      "width": 340,
+      "height": 48,
+      "strokeColor": "#404040",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "扩展方式：用箭头 + 矩形工具从核心节点\n直接拖出新的分支卡片，再补充检查项",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "createdAt": "2026-12-18T02:02:14.754Z",
+      "updatedAt": "2026-12-18T02:02:14.754Z",
+      "version": 1,
+      "textAlign": "left"
+    }
+  ],
+  "appState": {
+    "viewBackgroundColor": "#F7F6F5",
+    "gridSize": null
+  }
+}
